@@ -9,5 +9,5 @@ struct Trade {
 	uint64_t price;
 	uint64_t timestamp;
 	uint32_t quantity;
-	std::string symbol;
+	std::string symbol[8];
 };
