@@ -17,7 +17,25 @@ void OrderBook::addOrder(Order order){
 }
 
 void OrderBook::cancelOrder(const uint64_t orderId){
-
+	auto it = _orderLookup.find(orderId);
+	if (it == _orderLookup.end()){
+		return;
+	}
+	uint64_t price = it->second.priceLevel;
+	auto orderIter = it->second.orderIter;
+	Order& order = *orderIter;
+	if (order.side == OrderSide::BUY){
+		_bids[price].erase(orderIter);
+		if (_bids[price].empty()){
+			_bids.erase(price);
+		}
+	} else {
+		_asks[price].erase(orderIter);
+		if (_asks[price].empty()){
+			_asks.erase(price);
+		}
+	}
+	_orderLookup.erase(orderId);
 }
 
 void OrderBook::modifyOrder(uint64_t orderId, uint32_t newQuantity){
