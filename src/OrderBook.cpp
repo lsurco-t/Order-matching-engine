@@ -7,24 +7,25 @@ uint64_t OrderBook::GetCurrentTimeStamp() const {
 }
 
 /**
- * @brief Add a single order to the OrderBook for lookup 
- * @param order Single order: BUY or SELL
- */
+* @brief Add a single order to the OrderBook for lookup 
+* @param order Single order: BUY or SELL
+*/
 void OrderBook::addOrder(Order order){
 	order.timestamp = GetCurrentTimeStamp();
+	std::deque<Order>* dequePtr;
 	if (order.side == OrderSide::BUY){
-		_bids[order.price].push_back(order);
+		dequePtr = &_bids[order.price];
 	} else {
-		_asks[order.price].push_back(order);
+		dequePtr = &_asks[order.price];
 	}
-	//auto& deque;
-
+	dequePtr->push_back(order);
+	_orderLookup[order.orderId] = {order.price, std::prev(dequePtr->end())};
 }
 
 void OrderBook::cancelOrder(const uint64_t orderId){
 	auto it = _orderLookup.find(orderId);
 	if (it == _orderLookup.end()){
-		return;
+		return ;
 	}
 	uint64_t price = it->second.priceLevel;
 	auto orderIter = it->second.orderIter;
@@ -44,7 +45,19 @@ void OrderBook::cancelOrder(const uint64_t orderId){
 }
 
 void OrderBook::modifyOrder(uint64_t orderId, uint32_t newQuantity){
-	
+	auto it = _orderLookup.find(orderId);
+	if (it == _orderLookup.end()){
+		return ;
+	}
+	auto orderIter = it->second.orderIter;
+	Order& order = *orderIter;
+	if (newQuantity < order.filledQuantity){
+		return;
+	}
+	order.quantity = newQuantity;
+	if (order.quantity <= order.filledQuantity){
+		cancelOrder(orderId);
+	}
 }
 
 uint64_t OrderBook::getBestBid() const {
