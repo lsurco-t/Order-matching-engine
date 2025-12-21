@@ -6,6 +6,10 @@ uint64_t OrderBook::GetCurrentTimeStamp() const {
 			now.time_since_epoch()).count();
 }
 
+/**
+ * @brief Add a single order to the OrderBook for lookup 
+ * @param order Single order: BUY or SELL
+ */
 void OrderBook::addOrder(Order order){
 	order.timestamp = GetCurrentTimeStamp();
 	if (order.side == OrderSide::BUY){
@@ -13,6 +17,7 @@ void OrderBook::addOrder(Order order){
 	} else {
 		_asks[order.price].push_back(order);
 	}
+	//auto& deque;
 
 }
 
@@ -42,21 +47,21 @@ void OrderBook::modifyOrder(uint64_t orderId, uint32_t newQuantity){
 	
 }
 
-const uint64_t OrderBook::getBestBid(){
+uint64_t OrderBook::getBestBid() const {
 	if (_bids.empty()){
 		return 0;
 	}
 	return _bids.begin()->first;
 }
 
-const uint64_t OrderBook::getBestAsk(){
+uint64_t OrderBook::getBestAsk() const {
 	if (_asks.empty()){
 		return 0;
 	}
 	return _asks.begin()->first;
 }
 
-const uint64_t OrderBook::getSpread(){
+uint64_t OrderBook::getSpread() const {
 	uint64_t bestBid = getBestBid();
 	uint64_t bestAsk = getBestAsk();
 	if (bestBid == 0 || bestAsk == 0){

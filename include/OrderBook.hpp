@@ -24,7 +24,7 @@ class OrderBook {
 		void addOrder(Order order);
 		void cancelOrder(const uint64_t orderId);
 		void modifyOrder(uint64_t orderId, uint32_t newQuantity);
-		const uint64_t getBestBid();
-		const uint64_t getBestAsk();
-		const uint64_t getSpread();
+		uint64_t getBestBid() const;
+		uint64_t getBestAsk() const;
+		uint64_t getSpread() const;
 };

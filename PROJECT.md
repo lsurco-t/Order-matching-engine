@@ -88,13 +88,41 @@ struct Order {
     uint64_t order_id;        // Unique identifier
     OrderSide side;           // BUY or SELL
     OrderType type;           // LIMIT or MARKET
-    double price;             // Limit price (0 for market orders)
+    uint64_t price;           // Price in cents (fixed-point)
     uint32_t quantity;        // Number of shares/units
     uint32_t filled_quantity; // Amount already executed
     uint64_t timestamp;       // Nanosecond precision
     string symbol;            // Stock/asset symbol
 };
 ```
+
+**IMPORTANT: Fixed-Point Price Representation**
+
+We use **uint64_t for prices stored in cents** instead of double to avoid floating-point precision issues:
+
+**Why Fixed-Point?**
+- ✅ Perfect precision (no rounding errors like 0.1 + 0.2 = 0.30000000000004)
+- ✅ Exact equality comparisons (critical for order matching)
+- ✅ Faster arithmetic (integer operations)
+- ✅ Industry standard (NASDAQ, CME, all major exchanges use this)
+
+**How It Works:**
+```cpp
+// User enters: $50.10
+// Stored internally: 5010 (cents)
+// Display back: $50.10
+
+// Conversion helpers:
+uint64_t priceInCents = toCents(50.10);     // 5010
+double displayPrice = toDisplayPrice(5010);  // 50.10
+```
+
+**Examples:**
+- $50.10 → 5010 cents
+- $49.85 → 4985 cents
+- $100.00 → 10000 cents
+
+**Note:** For cryptocurrencies or other assets with different decimal places, adjust the multiplier accordingly (e.g., 8 decimals for Bitcoin satoshis).
 
 #### 1.2 Order Book Implementation
 - **Bid Side**: Max heap or red-black tree (sorted by price DESC, then time ASC)

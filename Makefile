@@ -1,6 +1,6 @@
 NAME  = orderEngine
 CXX	  = c++
-CXXFLAGS = -Werror -Wextra -Wall -std=c++17 -Iinclude -MMD -MP
+CXXFLAGS = -Werror -Wextra -Wall -std=c++20 -Iinclude -MMD -MP
 SRC_DIR = src
 SRC = $(wildcard $(SRC_DIR)/*.cpp)
 OBJ_DIR = obj
