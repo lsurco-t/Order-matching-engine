@@ -7,7 +7,7 @@ uint64_t OrderBook::GetCurrentTimeStamp() const {
 }
 
 /**
-* @brief Add a single order to the OrderBook for lookup 
+* @brief Add a single order to OrderBook
 * @param order Single order: BUY or SELL
 */
 void OrderBook::addOrder(Order order){
