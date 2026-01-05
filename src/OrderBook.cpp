@@ -82,3 +82,13 @@ uint64_t OrderBook::getSpread() const {
 	}
 	return bestAsk - bestBid;
 }
+
+void OrderBook::display(const std::string& symbol, int rankingNum) const {
+	size_t count = 0;
+	for (auto& [price, order] : _bids){
+		if (count++ < rankingNum){
+			// std::cout << std::left << std::setw(10) << price
+			// 		<< std::right << std::setw(10) << order << std::endl;
+		}
+	}
+}

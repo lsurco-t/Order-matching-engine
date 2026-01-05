@@ -4,6 +4,8 @@
 #include <deque>
 #include <chrono>
 #include <vector>
+#include <iostream>
+#include <iomanip>
 #include "order.hpp"
 #include "trade.hpp"
 
@@ -102,4 +104,6 @@ class OrderBook {
 		 * @return Spread in cents (bestAsk - bestBid), or 0 if either side empty
 		 */
 		uint64_t getSpread() const;
+
+		void display(const std::string& symbol, int rankingNum) const;
 };
