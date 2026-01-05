@@ -83,12 +83,25 @@ uint64_t OrderBook::getSpread() const {
 	return bestAsk - bestBid;
 }
 
-void OrderBook::display(const std::string& symbol, int rankingNum) const {
+void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNum) const {
 	size_t count = 0;
-	for (auto& [price, order] : _bids){
-		if (count++ < rankingNum){
-			// std::cout << std::left << std::setw(10) << price
-			// 		<< std::right << std::setw(10) << order << std::endl;
+	auto displayprices = [&](const auto& orders){
+		for (auto& [price, order] : orders){
+			if (count++ >= rankingNum){
+				break;
+			}
+			uint32_t totalQty = 0;
+			for (const auto& singleOrder : order){
+				totalQty += (singleOrder.quantity - singleOrder.filledQuantity);
+			}
+			std::cout << std::fixed << std::setprecision(2)
+					  << '$' << utils::toCents(price) << " | " 
+					  << totalQty << std::endl;
 		}
+	};
+	if (side == OrderSide::BUY){
+		displayprices(_bids);
+	} else {
+		displayprices(_asks);
 	}
 }

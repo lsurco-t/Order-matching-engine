@@ -8,6 +8,7 @@
 #include <iomanip>
 #include "order.hpp"
 #include "trade.hpp"
+#include "utils.hpp"
 
 /**
  * @brief Maintains buy and sell orders organized by price-time priority
@@ -105,5 +106,5 @@ class OrderBook {
 		 */
 		uint64_t getSpread() const;
 
-		void display(const std::string& symbol, int rankingNum) const;
+		void display(const std::string& symbol, OrderSide side, int rankingNum) const;
 };
