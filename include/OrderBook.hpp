@@ -4,8 +4,8 @@
 #include <deque>
 #include <chrono>
 #include <vector>
-#include "Order.hpp"
-#include "Trade.hpp"
+#include "order.hpp"
+#include "trade.hpp"
 
 /**
  * @brief Maintains buy and sell orders organized by price-time priority
