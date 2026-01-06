@@ -92,10 +92,11 @@ std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
 }
 
 void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNum) const {
+	(void)symbol;
 	size_t count = 0;
 	auto displayPrices = [&](const auto& orders){
 		for (auto& [price, order] : orders){
-			if (count++ >= rankingNum){
+			if (count++ >= static_cast<size_t>(rankingNum)){
 				break;
 			}
 			uint32_t totalQty = 0;
@@ -103,7 +104,7 @@ void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNu
 				totalQty += (singleOrder.quantity - singleOrder.filledQuantity);
 			}
 			std::cout << std::fixed << std::setprecision(2)
-					  << '$' << utils::toCents(price) << " | " 
+					  << '$' << utils::toDisplayPrice(price) << " | " 
 					  << totalQty << std::endl;
 		}
 	};

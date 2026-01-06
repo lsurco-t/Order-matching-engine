@@ -4,10 +4,11 @@ MatchingEngine::MatchingEngine(): _nextTradeId(0){}
 
 std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 	std::vector<Trade> trades;
+	uint64_t matchTimestamp = GetCurrentTimeStamp();
 	if (order.side == OrderSide::BUY){
 		auto& asks = book.getAsks();
 		for (auto it = asks.begin(); it != asks.end() && order.filledQuantity < order.quantity; ){
-			int64_t askPrice = it->first;
+			uint64_t askPrice = it->first;
 			if (order.type == OrderType::MARKET || order.price >= askPrice){
 				auto& askOrders = it->second;
 				while(!askOrders.empty() && order.filledQuantity < order.quantity){
@@ -23,7 +24,7 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 					trade.price = askPrice;
 					trade.quantity = tradeQty;
 					trade.symbol = order.symbol;
-					trade.timestamp = GetCurrentTimeStamp();
+					trade.timestamp = matchTimestamp;
 					trades.push_back(trade);
 
 					askOrder.filledQuantity += tradeQty;
@@ -38,18 +39,61 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 				} else {
 					++it;
 				}
+
 			} else {
 				break;
 			}
 		}		
 	} else {
+		auto& bids = book.getBids();
+		for (auto it = bids.begin(); it != bids.end() && order.filledQuantity < order.quantity; ){
+			uint64_t bidPrice = it->first;
+			if (order.type == OrderType::MARKET || order.price <= bidPrice){
+				auto& bidOrders = it->second;
+				while(!bidOrders.empty() && order.filledQuantity < order.quantity){
+					Order& bidOrder = bidOrders.front();
+					uint64_t remainingSell = order.quantity - order.filledQuantity;
+					uint64_t remainingBuy = bidOrder.quantity - bidOrder.filledQuantity;
+					uint64_t tradeQty = std::min(remainingSell, remainingBuy);
 
+					Trade trade;
+					trade.tradeId = _nextTradeId++;
+					trade.buyOrderId = bidOrder.orderId;
+					trade.sellOrderId = order.orderId;
+					trade.price = bidPrice;
+					trade.symbol = order.symbol;
+					trade.timestamp = matchTimestamp;
+					trade.quantity = tradeQty;
+					trades.push_back(trade);
+
+					bidOrder.filledQuantity += tradeQty;
+					order.filledQuantity += tradeQty;
+					
+					if (bidOrder.filledQuantity >= bidOrder.quantity){
+						bidOrders.pop_front();
+					}
+				}
+				if (bidOrders.empty()){
+					it = bids.erase(it);
+				} else {
+					++it;
+				}
+			} else {
+				break;
+			}
+		}
 	}
 	return trades;
 }
 
 std::vector<Trade> MatchingEngine::submitOrder(Order order){
-
+	OrderBook& book = _orderBooks[order.symbol];
+	std::vector<Trade> trades = matchOrder(order, book);
+	_trades.insert(_trades.end(), trades.begin(), trades.end());
+	if (order.filledQuantity < order.quantity){
+		book.addOrder(order);
+	}
+	return trades;
 }
 
 void MatchingEngine::cancelOrder(uint64_t orderId, const std::string& symbol){ 
