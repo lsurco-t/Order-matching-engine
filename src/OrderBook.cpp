@@ -1,5 +1,9 @@
 #include "OrderBook.hpp"
 
+/**
+ * @brief Get current timestamp in nanoseconds
+ * @return Nanoseconds since epoch
+ */
 uint64_t OrderBook::GetCurrentTimeStamp() const {
 	auto now = std::chrono::high_resolution_clock::now();
 	return std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -7,9 +11,11 @@ uint64_t OrderBook::GetCurrentTimeStamp() const {
 }
 
 /**
-* @brief Add a single order to OrderBook
-* @param order Single order: BUY or SELL
-*/
+ * @brief Add a single order to OrderBook
+ * @param order Single order: BUY or SELL
+ * @details Automatically assigns timestamp and adds to appropriate side (bid/ask)
+ *          at the specified price level. Maintains FIFO order within price level.
+ */
 void OrderBook::addOrder(Order order){
 	order.timestamp = GetCurrentTimeStamp();
 	std::deque<Order>* dequePtr;
@@ -22,6 +28,13 @@ void OrderBook::addOrder(Order order){
 	_orderLookup[order.orderId] = {order.price, std::prev(dequePtr->end())};
 }
 
+/**
+ * @brief Cancel an order by ID
+ * @param orderId Unique order identifier
+ * @details Removes order from the book in O(1) time using the lookup map.
+ *          If the price level becomes empty after removal, the price level is deleted.
+ *          Silently ignores if order doesn't exist.
+ */
 void OrderBook::cancelOrder(const uint64_t orderId){
 	auto it = _orderLookup.find(orderId);
 	if (it == _orderLookup.end()){
@@ -44,6 +57,14 @@ void OrderBook::cancelOrder(const uint64_t orderId){
 	_orderLookup.erase(orderId);
 }
 
+/**
+ * @brief Modify the quantity of an existing order
+ * @param orderId Order to modify
+ * @param newQuantity New total quantity (must be >= filledQuantity)
+ * @details Updates the total quantity while respecting already-filled amount.
+ *          If new quantity makes order fully filled, removes it from book.
+ *          Silently fails if newQuantity < filledQuantity or order not found.
+ */
 void OrderBook::modifyOrder(uint64_t orderId, uint32_t newQuantity){
 	auto it = _orderLookup.find(orderId);
 	if (it == _orderLookup.end()){
@@ -60,6 +81,10 @@ void OrderBook::modifyOrder(uint64_t orderId, uint32_t newQuantity){
 	}
 }
 
+/**
+ * @brief Get the highest bid price
+ * @return Best bid price in cents, or 0 if no bids exist
+ */
 uint64_t OrderBook::getBestBid() const {
 	if (_bids.empty()){
 		return 0;
@@ -67,6 +92,10 @@ uint64_t OrderBook::getBestBid() const {
 	return _bids.begin()->first;
 }
 
+/**
+ * @brief Get the lowest ask price
+ * @return Best ask price in cents, or 0 if no asks exist
+ */
 uint64_t OrderBook::getBestAsk() const {
 	if (_asks.empty()){
 		return 0;
@@ -74,6 +103,10 @@ uint64_t OrderBook::getBestAsk() const {
 	return _asks.begin()->first;
 }
 
+/**
+ * @brief Calculate the bid-ask spread
+ * @return Spread in cents (bestAsk - bestBid), or 0 if either side empty
+ */
 uint64_t OrderBook::getSpread() const {
 	uint64_t bestBid = getBestBid();
 	uint64_t bestAsk = getBestAsk();
@@ -83,14 +116,30 @@ uint64_t OrderBook::getSpread() const {
 	return bestAsk - bestBid;
 }
 
+/**
+ * @brief Get mutable reference to bids for matching engine
+ * @return Reference to bid side map (price -> deque of orders)
+ */
 std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBids() {
 	return _bids;
 }
 
+/**
+ * @brief Get mutable reference to asks for matching engine
+ * @return Reference to ask side map (price -> deque of orders)
+ */
 std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
 	return _asks;
 }
 
+/**
+ * @brief Display order book price levels to console
+ * @param symbol Trading symbol (currently unused, suppressed warning)
+ * @param side Which side to display (BUY or SELL)
+ * @param rankingNum Maximum number of price levels to display
+ * @details Prints price levels with total quantity at each level to stdout.
+ *          Uses a lambda function to handle both bid and ask sides.
+ */
 void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNum) const {
 	(void)symbol;
 	size_t count = 0;

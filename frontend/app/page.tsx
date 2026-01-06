@@ -7,11 +7,15 @@ import TradeHistory from '@/components/TradeHistory'
 import Statistics from '@/components/Statistics'
 import { Order, Trade, OrderBookData } from '@/types'
 
+// API Configuration - using Next.js proxy to avoid CORS issues
+const API_BASE_URL = '/api'
+
 export default function Home() {
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL')
   const [trades, setTrades] = useState<Trade[]>([])
   const [orderBook, setOrderBook] = useState<OrderBookData | null>(null)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
+  const [nextOrderId, setNextOrderId] = useState(1000)
 
   const symbols = ['AAPL', 'TSLA', 'GOOGL', 'MSFT', 'AMZN', 'META', 'NVDA']
 
@@ -29,62 +33,101 @@ export default function Home() {
 
   const fetchOrderBook = async () => {
     try {
-      // Mock data for now - replace with actual API call
-      const mockOrderBook: OrderBookData = {
-        symbol: selectedSymbol,
-        bids: [
-          { price: 149.90, quantity: 500, orders: 2 },
-          { price: 149.85, quantity: 1000, orders: 3 },
-          { price: 149.80, quantity: 200, orders: 1 },
-        ],
-        asks: [
-          { price: 150.10, quantity: 300, orders: 1 },
-          { price: 150.15, quantity: 800, orders: 2 },
-          { price: 150.20, quantity: 1500, orders: 4 },
-        ],
-        spread: 0.20
+      const response = await fetch(`${API_BASE_URL}/orderbook/${selectedSymbol}`)
+      const data = await response.json()
+      
+      // Transform API response to match our OrderBookData type
+      const transformedOrderBook: OrderBookData = {
+        symbol: data.symbol,
+        bids: data.bids.map((level: any) => ({
+          price: level.price,
+          quantity: level.quantity,
+          orders: 1 // API doesn't return order count yet
+        })),
+        asks: data.asks.map((level: any) => ({
+          price: level.price,
+          quantity: level.quantity,
+          orders: 1
+        })),
+        spread: data.bids.length && data.asks.length 
+          ? data.asks[0].price - data.bids[0].price 
+          : 0
       }
-      setOrderBook(mockOrderBook)
+      
+      setOrderBook(transformedOrderBook)
     } catch (error) {
       console.error('Error fetching order book:', error)
+      // Set empty order book on error
+      setOrderBook({
+        symbol: selectedSymbol,
+        bids: [],
+        asks: [],
+        spread: 0
+      })
     }
   }
 
   const fetchTrades = async () => {
     try {
-      // Mock data for now - replace with actual API call
-      const mockTrades: Trade[] = [
-        {
-          tradeId: 1,
-          buyOrderId: 1001,
-          sellOrderId: 2001,
-          price: 150.00,
-          quantity: 100,
-          symbol: 'AAPL',
-          timestamp: Date.now()
-        },
-      ]
-      setTrades(mockTrades)
+      const response = await fetch(`${API_BASE_URL}/trades?limit=50`)
+      const data = await response.json()
+      
+      // Transform API response to match our Trade type
+      const transformedTrades: Trade[] = data.trades.map((trade: any) => ({
+        tradeId: trade.tradeId,
+        buyOrderId: trade.buyOrderId,
+        sellOrderId: trade.sellOrderId,
+        price: trade.price,
+        quantity: trade.quantity,
+        symbol: trade.symbol,
+        timestamp: trade.timestamp / 1000000 // Convert nanoseconds to milliseconds
+      }))
+      
+      setTrades(transformedTrades)
     } catch (error) {
       console.error('Error fetching trades:', error)
+      setTrades([])
     }
   }
 
   const handleOrderSubmit = async (order: Order) => {
     try {
-      // Mock submission - replace with actual API call
-      console.log('Submitting order:', order)
+      // Generate unique order ID
+      const orderId = nextOrderId
+      setNextOrderId(prev => prev + 1)
       
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500))
+      // Submit order to API
+      const response = await fetch(`${API_BASE_URL}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          orderId: orderId,
+          symbol: order.symbol,
+          side: order.side,
+          type: order.type,
+          price: order.price,
+          quantity: order.quantity
+        })
+      })
       
-      // Trigger refresh
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('API Error:', errorText)
+        throw new Error(`Failed to submit order: ${response.status} - ${errorText}`)
+      }
+      
+      const result = await response.json()
+      
+      // Trigger refresh to update order book and trades
       setRefreshTrigger(prev => prev + 1)
+      fetchTrades()
       
-      alert('Order submitted successfully!')
+      alert(`Order ${orderId} submitted successfully! ${result.tradesExecuted || 0} trade(s) executed.`)
     } catch (error) {
       console.error('Error submitting order:', error)
-      alert('Error submitting order')
+      alert('Error submitting order: ' + (error as Error).message)
     }
   }
 

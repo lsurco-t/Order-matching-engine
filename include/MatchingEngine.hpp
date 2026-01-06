@@ -9,6 +9,15 @@
 #include "utils.hpp"
 
 /**
+ * @brief Snapshot of order book price levels
+ */
+struct OrderBookSnapshot {
+	std::string symbol;
+	std::vector<std::pair<uint64_t, uint32_t>> bids;  // price, total quantity
+	std::vector<std::pair<uint64_t, uint32_t>> asks;  // price, total quantity
+};
+
+/**
  * @brief Central matching engine that manages order books for multiple trading symbols
  * 
  * The MatchingEngine is responsible for:
@@ -107,4 +116,12 @@ class MatchingEngine {
 		 * @return Reference to vector of all executed trades
 		 */
 		const std::vector<Trade>& getTrades() const;
+		
+		/**
+		 * @brief Get a snapshot of the order book for a symbol
+		 * 
+		 * @param symbol The trading symbol to get snapshot for
+		 * @return OrderBookSnapshot containing aggregated price levels
+		 */
+		OrderBookSnapshot getOrderBookSnapshot(const std::string& symbol) const;
 };

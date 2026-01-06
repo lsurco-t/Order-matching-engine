@@ -1,7 +1,20 @@
 #include "MatchingEngine.hpp"
 
+/**
+ * @brief Construct a new Matching Engine
+ * @details Initializes the trade ID counter to 0. Order books are created on-demand.
+ */
 MatchingEngine::MatchingEngine(): _nextTradeId(0){}
 
+/**
+ * @brief Core matching logic for a single order against an order book
+ * @param order The incoming order to match (modified with filledQuantity)
+ * @param book The order book to match against (modified as orders fill)
+ * @return Vector of trades generated from matching
+ * @details Matches BUY orders against asks (lowest first) and SELL orders against bids (highest first).
+ *          Supports both LIMIT orders (must meet price) and MARKET orders (match at any price).
+ *          Updates order filledQuantity and removes fully-filled orders from the book.
+ */
 std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 	std::vector<Trade> trades;
 	uint64_t matchTimestamp = GetCurrentTimeStamp();
@@ -86,6 +99,14 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 	return trades;
 }
 
+/**
+ * @brief Submit an order for matching and add to appropriate order book
+ * @param order The order to submit (passed by value to preserve caller's copy)
+ * @return Vector of trades generated from matching this order
+ * @details First attempts to match against existing orders. Any unfilled portion
+ *          is added to the order book for future matching. Creates order book for
+ *          symbol if it doesn't exist.
+ */
 std::vector<Trade> MatchingEngine::submitOrder(Order order){
 	OrderBook& book = _orderBooks[order.symbol];
 	std::vector<Trade> trades = matchOrder(order, book);
@@ -96,12 +117,25 @@ std::vector<Trade> MatchingEngine::submitOrder(Order order){
 	return trades;
 }
 
+/**
+ * @brief Cancel an existing order from the order book
+ * @param orderId The unique identifier of the order to cancel
+ * @param symbol The trading symbol (e.g., "AAPL") containing the order
+ * @details Silently ignores if the symbol or order doesn't exist.
+ */
 void MatchingEngine::cancelOrder(uint64_t orderId, const std::string& symbol){ 
 	if (_orderBooks.contains(symbol)){
 		_orderBooks[symbol].cancelOrder(orderId);
 	}
 }
 
+/**
+ * @brief Display the current state of an order book for a symbol
+ * @param symbol The trading symbol to display
+ * @param rankNum Maximum number of price levels to show
+ * @details Prints a formatted table showing bid and ask price levels,
+ *          quantities, and the current spread to stdout.
+ */
 void MatchingEngine::displayOrderBook(const std::string& symbol, int rankNum) const {
 	if (!_orderBooks.contains(symbol)){
 		return ;
@@ -125,10 +159,63 @@ void MatchingEngine::displayOrderBook(const std::string& symbol, int rankNum) co
 	std::cout << "\nSpread: $" << utils::toDisplayPrice(spread) << "\n\n";
 }
 
+/**
+ * @brief Get the complete trade history
+ * @return Const reference to vector of all executed trades
+ */
 const std::vector<Trade>& MatchingEngine::getTrades() const {
 	return _trades;
 }
 
+/**
+ * @brief Get a snapshot of the order book for a symbol
+ * @param symbol The trading symbol to get snapshot for
+ * @return OrderBookSnapshot containing aggregated price levels with total quantities
+ * @details Returns empty snapshot if symbol doesn't exist. Aggregates all orders
+ *          at each price level into a single quantity (excluding filled portions).
+ */
+OrderBookSnapshot MatchingEngine::getOrderBookSnapshot(const std::string& symbol) const {
+	OrderBookSnapshot snapshot;
+	snapshot.symbol = symbol;
+	
+	// Check if order book exists for this symbol
+	auto it = _orderBooks.find(symbol);
+	if (it == _orderBooks.end()) {
+		return snapshot;  // Return empty snapshot
+	}
+	
+	// Get bids (need to cast away const to access the maps)
+	const auto& bids = const_cast<OrderBook&>(it->second).getBids();
+	for (const auto& [price, orders] : bids) {
+		uint32_t totalQty = 0;
+		for (const auto& order : orders) {
+			totalQty += (order.quantity - order.filledQuantity);
+		}
+		if (totalQty > 0) {
+			snapshot.bids.push_back({price, totalQty});
+		}
+	}
+	
+	// Get asks
+	const auto& asks = const_cast<OrderBook&>(it->second).getAsks();
+	for (const auto& [price, orders] : asks) {
+		uint32_t totalQty = 0;
+		for (const auto& order : orders) {
+			totalQty += (order.quantity - order.filledQuantity);
+		}
+		if (totalQty > 0) {
+			snapshot.asks.push_back({price, totalQty});
+		}
+	}
+	
+	return snapshot;
+}
+
+/**
+ * @brief Get current timestamp in nanoseconds
+ * @return Nanoseconds since epoch
+ * @details Used for assigning timestamps to trades and ensuring time priority.
+ */
 uint64_t MatchingEngine::GetCurrentTimeStamp() const {
 	auto now = std::chrono::high_resolution_clock::now();
 	return std::chrono::duration_cast<std::chrono::nanoseconds>(

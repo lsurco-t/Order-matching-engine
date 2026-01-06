@@ -1,3 +1,10 @@
+/**
+ * @file main.cpp
+ * @brief Test suite for the Order Matching Engine
+ * @details Provides comprehensive test scenarios including basic matching, partial fills,
+ *          price-time priority, market orders, cancellations, and multiple symbols.
+ */
+
 #include "MatchingEngine.hpp"
 #include "utils.hpp"
 #include "order.hpp"
@@ -6,7 +13,10 @@
 
 using namespace utils;
 
-// Helper function to print a single trade
+/**
+ * @brief Print a single trade to console
+ * @param trade The trade to display
+ */
 void printTrade(const Trade& trade) {
 	std::cout << "  ✓ TRADE #" << trade.tradeId
 	          << " | BUY:" << trade.buyOrderId
@@ -16,7 +26,10 @@ void printTrade(const Trade& trade) {
 	          << " | Symbol: " << trade.symbol << "\n";
 }
 
-// Helper function to print all trades from a submission
+/**
+ * @brief Print all trades from an order submission
+ * @param trades Vector of trades to display
+ */
 void printTrades(const std::vector<Trade>& trades) {
 	if (trades.empty()) {
 		std::cout << "  No trades executed (order added to book)\n";
@@ -28,7 +41,10 @@ void printTrades(const std::vector<Trade>& trades) {
 	}
 }
 
-// Helper function to print order submission
+/**
+ * @brief Print order submission details
+ * @param order The order being submitted
+ */
 void printOrderSubmission(const Order& order) {
 	std::cout << "\n→ Submitting " << (order.side == OrderSide::BUY ? "BUY" : "SELL")
 	          << " order #" << order.orderId
@@ -43,7 +59,11 @@ void printOrderSubmission(const Order& order) {
 	std::cout << "\n";
 }
 
-// Test 1: Basic matching - exact match
+/**
+ * @brief Test basic matching with exact price match
+ * @param engine Reference to the matching engine
+ * @details Tests simple BUY and SELL orders at the same price
+ */
 void testBasicMatching(MatchingEngine& engine) {
 	std::cout << "\n" << std::string(60, '=') << "\n";
 	std::cout << "TEST 1: Basic Matching (Exact Match)\n";
