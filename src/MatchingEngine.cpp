@@ -1,10 +1,52 @@
 #include "MatchingEngine.hpp"
 
-std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
-
-}
-
 MatchingEngine::MatchingEngine(): _nextTradeId(0){}
+
+std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
+	std::vector<Trade> trades;
+	if (order.side == OrderSide::BUY){
+		auto& asks = book.getAsks();
+		for (auto it = asks.begin(); it != asks.end() && order.filledQuantity < order.quantity; ){
+			int64_t askPrice = it->first;
+			if (order.type == OrderType::MARKET || order.price >= askPrice){
+				auto& askOrders = it->second;
+				while(!askOrders.empty() && order.filledQuantity < order.quantity){
+					Order& askOrder = askOrders.front();
+					uint64_t remainingBuy = order.quantity - order.filledQuantity;
+					uint64_t remainingSell = askOrder.quantity - askOrder.filledQuantity;
+					uint64_t tradeQty = std::min(remainingBuy, remainingSell);
+
+					Trade trade;
+					trade.tradeId = _nextTradeId++;
+					trade.buyOrderId = order.orderId;
+					trade.sellOrderId = askOrder.orderId;
+					trade.price = askPrice;
+					trade.quantity = tradeQty;
+					trade.symbol = order.symbol;
+					trade.timestamp = GetCurrentTimeStamp();
+					trades.push_back(trade);
+
+					askOrder.filledQuantity += tradeQty;
+					order.filledQuantity += tradeQty;
+
+					if (askOrder.filledQuantity >= askOrder.quantity){
+						askOrders.pop_front();
+					}
+				}
+				if (askOrders.empty()){
+					it = asks.erase(it);
+				} else {
+					++it;
+				}
+			} else {
+				break;
+			}
+		}		
+	} else {
+
+	}
+	return trades;
+}
 
 std::vector<Trade> MatchingEngine::submitOrder(Order order){
 
@@ -40,5 +82,11 @@ void MatchingEngine::displayOrderBook(const std::string& symbol, int rankNum) co
 }
 
 const std::vector<Trade>& MatchingEngine::getTrades() const {
+	return _trades;
+}
 
+uint64_t MatchingEngine::GetCurrentTimeStamp() const {
+	auto now = std::chrono::high_resolution_clock::now();
+	return std::chrono::duration_cast<std::chrono::nanoseconds>(
+			now.time_since_epoch()).count();
 }

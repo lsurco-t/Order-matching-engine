@@ -107,4 +107,16 @@ class OrderBook {
 		uint64_t getSpread() const;
 
 		void display(const std::string& symbol, OrderSide side, int rankingNum) const;
+
+		/**
+		 * @brief Get mutable reference to bids for matching engine
+		 * @return Reference to bid side map
+		 */
+		std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& getBids();
+
+		/**
+		 * @brief Get mutable reference to asks for matching engine
+		 * @return Reference to ask side map
+		 */
+		std::map<uint64_t, std::deque<Order>>& getAsks();
 };

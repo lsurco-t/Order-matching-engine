@@ -83,9 +83,17 @@ uint64_t OrderBook::getSpread() const {
 	return bestAsk - bestBid;
 }
 
+std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBids() {
+	return _bids;
+}
+
+std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
+	return _asks;
+}
+
 void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNum) const {
 	size_t count = 0;
-	auto displayprices = [&](const auto& orders){
+	auto displayPrices = [&](const auto& orders){
 		for (auto& [price, order] : orders){
 			if (count++ >= rankingNum){
 				break;
@@ -100,8 +108,8 @@ void OrderBook::display(const std::string& symbol, OrderSide side, int rankingNu
 		}
 	};
 	if (side == OrderSide::BUY){
-		displayprices(_bids);
+		displayPrices(_bids);
 	} else {
-		displayprices(_asks);
+		displayPrices(_asks);
 	}
 }

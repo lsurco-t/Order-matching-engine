@@ -4,6 +4,7 @@
 #include <vector>
 #include <iostream>
 #include <iomanip>
+#include <chrono>
 #include "OrderBook.hpp"
 #include "utils.hpp"
 
@@ -60,6 +61,8 @@ class MatchingEngine {
 		 * @return Vector of trades generated from matching
 		 */
 		std::vector<Trade> matchOrder(Order& order, OrderBook& book);
+		uint64_t GetCurrentTimeStamp() const;
+
 		
 	public:
 		/**
