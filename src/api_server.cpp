@@ -96,26 +96,11 @@ json orderbookToJson(const std::string& symbol) {
 /**
  * @brief Main entry point for the API server
  * @return 0 on success
- * @details Starts an HTTP server on port 8080 with CORS enabled.
+ * @details Starts an HTTP server on port 8080. Proxied through Next.js to avoid CORS.
  *          Registers endpoints for order management and data retrieval.
  */
 int main() {
     Server svr;
-    
-    // Enable CORS
-    svr.set_default_headers({
-        {"Access-Control-Allow-Origin", "*"},
-        {"Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS"},
-        {"Access-Control-Allow-Headers", "Content-Type"}
-    });
-    
-    // Handle OPTIONS requests for CORS
-    svr.Options(".*", [](const Request&, Response& res) {
-        res.set_header("Access-Control-Allow-Origin", "*");
-        res.set_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-        res.set_header("Access-Control-Allow-Headers", "Content-Type");
-        res.status = 204;
-    });
     
     // POST /api/orders - Submit a new order
     svr.Post("/api/orders", [](const Request& req, Response& res) {
