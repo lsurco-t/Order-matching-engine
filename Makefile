@@ -1,7 +1,7 @@
 NAME  = orderEngine
 API_SERVER = api_server
 CXX	  = c++
-CXXFLAGS = -Werror -Wextra -Wall -std=c++20 -Iinclude -MMD -MP
+CXXFLAGS = -Werror -Wextra -Wall -std=c++20 -Iinclude -MMD -MP -O3
 LDFLAGS = -lpthread
 
 SRC_DIR = src
