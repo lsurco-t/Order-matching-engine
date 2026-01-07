@@ -133,6 +133,22 @@ std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
 }
 
 /**
+ * @brief Get const reference to bids for read-only access
+ * @return Const reference to bid side map
+ */
+const std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBids() const {
+	return _bids;
+}
+
+/**
+ * @brief Get const reference to asks for read-only access
+ * @return Const reference to ask side map
+ */
+const std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() const {
+	return _asks;
+}
+
+/**
  * @brief Display order book price levels to console
  * @param symbol Trading symbol (currently unused, suppressed warning)
  * @param side Which side to display (BUY or SELL)

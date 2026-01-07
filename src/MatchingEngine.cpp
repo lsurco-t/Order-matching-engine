@@ -184,8 +184,8 @@ OrderBookSnapshot MatchingEngine::getOrderBookSnapshot(const std::string& symbol
 		return snapshot;  // Return empty snapshot
 	}
 	
-	// Get bids (need to cast away const to access the maps)
-	const auto& bids = const_cast<OrderBook&>(it->second).getBids();
+	// Get bids
+	const auto& bids = it->second.getBids();
 	for (const auto& [price, orders] : bids) {
 		uint32_t totalQty = 0;
 		for (const auto& order : orders) {
@@ -197,7 +197,7 @@ OrderBookSnapshot MatchingEngine::getOrderBookSnapshot(const std::string& symbol
 	}
 	
 	// Get asks
-	const auto& asks = const_cast<OrderBook&>(it->second).getAsks();
+	const auto& asks = it->second.getAsks();
 	for (const auto& [price, orders] : asks) {
 		uint32_t totalQty = 0;
 		for (const auto& order : orders) {

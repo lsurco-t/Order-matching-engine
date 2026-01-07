@@ -119,4 +119,16 @@ class OrderBook {
 		 * @return Reference to ask side map
 		 */
 		std::map<uint64_t, std::deque<Order>>& getAsks();
+
+	/**
+	 * @brief Get const reference to bids for read-only access
+	 * @return Const reference to bid side map
+	 */
+	const std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& getBids() const;
+
+	/**
+	 * @brief Get const reference to asks for read-only access
+	 * @return Const reference to ask side map
+	 */
+	const std::map<uint64_t, std::deque<Order>>& getAsks() const;
 };
