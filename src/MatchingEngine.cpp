@@ -249,7 +249,7 @@ OrderBookSnapshot MatchingEngine::getOrderBookSnapshot(const std::string& symbol
 			totalQty += (order.quantity - order.filledQuantity);
 		}
 		if (totalQty > 0) {
-			snapshot.bids.push_back({price, totalQty});
+			snapshot.bids.push_back({price, totalQty, static_cast<uint32_t>(orders.size())});
 		}
 	}
 	
@@ -261,7 +261,7 @@ OrderBookSnapshot MatchingEngine::getOrderBookSnapshot(const std::string& symbol
 			totalQty += (order.quantity - order.filledQuantity);
 		}
 		if (totalQty > 0) {
-			snapshot.asks.push_back({price, totalQty});
+			snapshot.asks.push_back({price, totalQty, static_cast<uint32_t>(orders.size())});
 		}
 	}
 	

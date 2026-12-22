@@ -11,10 +11,16 @@
 /**
  * @brief Snapshot of order book price levels
  */
+struct BookLevel {
+	uint64_t price;     // price in cents
+	uint32_t quantity;  // total unfilled quantity at this price
+	uint32_t orders;    // number of resting orders at this price
+};
+
 struct OrderBookSnapshot {
 	std::string symbol;
-	std::vector<std::pair<uint64_t, uint32_t>> bids;  // price, total quantity
-	std::vector<std::pair<uint64_t, uint32_t>> asks;  // price, total quantity
+	std::vector<BookLevel> bids;  // best (highest) first
+	std::vector<BookLevel> asks;  // best (lowest) first
 };
 
 /**
