@@ -1,3 +1,7 @@
 .vscode
 api_server
 orderEngine
+obj/
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
