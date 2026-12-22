@@ -100,7 +100,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
 
       <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-lg">
-          <Tile label="Throughput" value={result ? `${int(result.throughputPerSec)} ops/s` : '—'} tone="text-dark-primary" />
+          <Tile label="Throughput" value={result ? int(result.throughputPerSec) : '—'} unit={result ? 'ops/s' : undefined} tone="text-dark-primary" />
           <Tile label="Mean latency" value={result ? duration(result.meanNs) : '—'} />
           <Tile label="P99 latency" value={result ? duration(result.p99Ns) : '—'} tone="text-dark-secondary" />
           <Tile label="Fill ratio" value={result ? `${(result.fillRatio * 100).toFixed(1)}%` : '—'} />
@@ -147,11 +147,14 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
   )
 }
 
-function Tile({ label, value, tone = 'text-dark-on-surface' }: { label: string; value: string; tone?: string }) {
+function Tile({ label, value, unit, tone = 'text-dark-on-surface' }: { label: string; value: string; unit?: string; tone?: string }) {
   return (
     <div className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
       <span className="font-label text-label-sm text-dark-on-surface-variant">{label}</span>
-      <span className={`font-mono text-mono-lg tabular-nums ${tone}`}>{value}</span>
+      <span className={`font-mono text-mono-lg tabular-nums whitespace-nowrap ${tone}`}>
+        {value}
+        {unit && <span className="font-mono text-mono-sm text-dark-on-surface-variant"> {unit}</span>}
+      </span>
     </div>
   )
 }
