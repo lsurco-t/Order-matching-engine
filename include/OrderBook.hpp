@@ -1,7 +1,7 @@
 #pragma once
 #include <unordered_map>
 #include <map>
-#include <deque>
+#include <list>
 #include <chrono>
 #include <vector>
 #include <iostream>
@@ -36,15 +36,16 @@ class OrderBook {
 		 * @brief Stores the location of an order in the order book
 		 * 
 		 * Used for O(1) order cancellation. Maps order ID to its location
-		 * in the price-level deque.
+		 * in the price level. A std::list keeps this iterator valid while
+		 * other orders are added to or removed from the same level.
 		 */
 		struct OrderLocation {
 			uint64_t priceLevel;                    ///< Price level where order resides
-			std::deque<Order>::iterator orderIter;  ///< Iterator to order in deque
+			std::list<Order>::iterator orderIter;  ///< Iterator to order in its price level
 		};
 
-		std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>> _bids;  ///< Buy orders (sorted high to low)
-		std::map<uint64_t, std::deque<Order>> _asks;                          ///< Sell orders (sorted low to high)
+		std::map<uint64_t, std::list<Order>, std::greater<uint64_t>> _bids;  ///< Buy orders (sorted high to low)
+		std::map<uint64_t, std::list<Order>> _asks;                          ///< Sell orders (sorted low to high)
 		std::unordered_map<uint64_t, OrderLocation> _orderLookup;             ///< Fast order lookup by ID
 
 		/**
@@ -72,9 +73,23 @@ class OrderBook {
 		 * If the price level becomes empty after removal, the price level is deleted.
 		 * 
 		 * @param orderId Unique order identifier
-		 * @note Silently ignores if order doesn't exist
+		 * @return true if the order was resting and has been removed
 		 */
-		void cancelOrder(const uint64_t orderId);
+		bool cancelOrder(const uint64_t orderId);
+
+		/**
+		 * @brief Forget a resting order that the matching engine fully filled
+		 *
+		 * The engine pops filled orders off a price level itself; this drops the
+		 * order from the lookup map so a later cancel can't reach a stale iterator.
+		 */
+		void forgetOrder(uint64_t orderId);
+
+		/** @return true if an order with this ID is resting in the book */
+		bool hasOrder(uint64_t orderId) const;
+
+		/** @brief Remove every resting order from both sides */
+		void clear();
 		
 		/**
 		 * @brief Modify the quantity of an existing order
@@ -112,23 +127,23 @@ class OrderBook {
 		 * @brief Get mutable reference to bids for matching engine
 		 * @return Reference to bid side map
 		 */
-		std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& getBids();
+		std::map<uint64_t, std::list<Order>, std::greater<uint64_t>>& getBids();
 
 		/**
 		 * @brief Get mutable reference to asks for matching engine
 		 * @return Reference to ask side map
 		 */
-		std::map<uint64_t, std::deque<Order>>& getAsks();
+		std::map<uint64_t, std::list<Order>>& getAsks();
 
 	/**
 	 * @brief Get const reference to bids for read-only access
 	 * @return Const reference to bid side map
 	 */
-	const std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& getBids() const;
+	const std::map<uint64_t, std::list<Order>, std::greater<uint64_t>>& getBids() const;
 
 	/**
 	 * @brief Get const reference to asks for read-only access
 	 * @return Const reference to ask side map
 	 */
-	const std::map<uint64_t, std::deque<Order>>& getAsks() const;
+	const std::map<uint64_t, std::list<Order>>& getAsks() const;
 };

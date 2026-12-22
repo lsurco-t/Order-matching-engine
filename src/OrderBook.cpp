@@ -18,14 +18,14 @@ uint64_t OrderBook::GetCurrentTimeStamp() const {
  */
 void OrderBook::addOrder(Order order){
 	order.timestamp = GetCurrentTimeStamp();
-	std::deque<Order>* dequePtr;
+	std::list<Order>* levelPtr;
 	if (order.side == OrderSide::BUY){
-		dequePtr = &_bids[order.price];
+		levelPtr = &_bids[order.price];
 	} else {
-		dequePtr = &_asks[order.price];
+		levelPtr = &_asks[order.price];
 	}
-	dequePtr->push_back(order);
-	_orderLookup[order.orderId] = {order.price, std::prev(dequePtr->end())};
+	levelPtr->push_back(order);
+	_orderLookup[order.orderId] = {order.price, std::prev(levelPtr->end())};
 }
 
 /**
@@ -35,10 +35,10 @@ void OrderBook::addOrder(Order order){
  *          If the price level becomes empty after removal, the price level is deleted.
  *          Silently ignores if order doesn't exist.
  */
-void OrderBook::cancelOrder(const uint64_t orderId){
+bool OrderBook::cancelOrder(const uint64_t orderId){
 	auto it = _orderLookup.find(orderId);
 	if (it == _orderLookup.end()){
-		return ;
+		return false;
 	}
 	uint64_t price = it->second.priceLevel;
 	auto orderIter = it->second.orderIter;
@@ -55,6 +55,21 @@ void OrderBook::cancelOrder(const uint64_t orderId){
 		}
 	}
 	_orderLookup.erase(orderId);
+	return true;
+}
+
+void OrderBook::forgetOrder(uint64_t orderId){
+	_orderLookup.erase(orderId);
+}
+
+bool OrderBook::hasOrder(uint64_t orderId) const {
+	return _orderLookup.contains(orderId);
+}
+
+void OrderBook::clear(){
+	_bids.clear();
+	_asks.clear();
+	_orderLookup.clear();
 }
 
 /**
@@ -120,7 +135,7 @@ uint64_t OrderBook::getSpread() const {
  * @brief Get mutable reference to bids for matching engine
  * @return Reference to bid side map (price -> deque of orders)
  */
-std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBids() {
+std::map<uint64_t, std::list<Order>, std::greater<uint64_t>>& OrderBook::getBids() {
 	return _bids;
 }
 
@@ -128,7 +143,7 @@ std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBid
  * @brief Get mutable reference to asks for matching engine
  * @return Reference to ask side map (price -> deque of orders)
  */
-std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
+std::map<uint64_t, std::list<Order>>& OrderBook::getAsks() {
 	return _asks;
 }
 
@@ -136,7 +151,7 @@ std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() {
  * @brief Get const reference to bids for read-only access
  * @return Const reference to bid side map
  */
-const std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::getBids() const {
+const std::map<uint64_t, std::list<Order>, std::greater<uint64_t>>& OrderBook::getBids() const {
 	return _bids;
 }
 
@@ -144,7 +159,7 @@ const std::map<uint64_t, std::deque<Order>, std::greater<uint64_t>>& OrderBook::
  * @brief Get const reference to asks for read-only access
  * @return Const reference to ask side map
  */
-const std::map<uint64_t, std::deque<Order>>& OrderBook::getAsks() const {
+const std::map<uint64_t, std::list<Order>>& OrderBook::getAsks() const {
 	return _asks;
 }
 
