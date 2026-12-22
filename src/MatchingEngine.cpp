@@ -1,10 +1,11 @@
 #include "MatchingEngine.hpp"
+#include <algorithm>
 
 /**
  * @brief Construct a new Matching Engine
  * @details Initializes the trade ID counter to 0. Order books are created on-demand.
  */
-MatchingEngine::MatchingEngine(): _nextTradeId(0){}
+MatchingEngine::MatchingEngine(): _nextTradeId(0), _lastOrderId(0){}
 
 /**
  * @brief Core matching logic for a single order against an order book
@@ -38,12 +39,14 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 					trade.quantity = tradeQty;
 					trade.symbol = order.symbol;
 					trade.timestamp = matchTimestamp;
+					trade.aggressor = OrderSide::BUY;
 					trades.push_back(trade);
 
 					askOrder.filledQuantity += tradeQty;
 					order.filledQuantity += tradeQty;
 
 					if (askOrder.filledQuantity >= askOrder.quantity){
+						book.forgetOrder(askOrder.orderId);
 						askOrders.pop_front();
 					}
 				}
@@ -77,12 +80,14 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
 					trade.symbol = order.symbol;
 					trade.timestamp = matchTimestamp;
 					trade.quantity = tradeQty;
+					trade.aggressor = OrderSide::SELL;
 					trades.push_back(trade);
 
 					bidOrder.filledQuantity += tradeQty;
 					order.filledQuantity += tradeQty;
 					
 					if (bidOrder.filledQuantity >= bidOrder.quantity){
+						book.forgetOrder(bidOrder.orderId);
 						bidOrders.pop_front();
 					}
 				}
@@ -107,11 +112,41 @@ std::vector<Trade> MatchingEngine::matchOrder(Order& order, OrderBook& book){
  *          is added to the order book for future matching. Creates order book for
  *          symbol if it doesn't exist.
  */
+uint64_t MatchingEngine::fillableQuantity(const Order& order, const OrderBook& book) const {
+	uint64_t available = 0;
+	auto sum = [&](const auto& levels, auto crosses){
+		for (const auto& [price, orders] : levels){
+			if (order.type == OrderType::LIMIT && !crosses(price)){
+				break;
+			}
+			for (const auto& resting : orders){
+				available += resting.quantity - resting.filledQuantity;
+				if (available >= order.quantity){
+					return;
+				}
+			}
+		}
+	};
+	if (order.side == OrderSide::BUY){
+		sum(book.getAsks(), [&](uint64_t ask){ return order.price >= ask; });
+	} else {
+		sum(book.getBids(), [&](uint64_t bid){ return order.price <= bid; });
+	}
+	return available;
+}
+
 std::vector<Trade> MatchingEngine::submitOrder(Order order){
+	_lastOrderId = std::max(_lastOrderId, order.orderId);
 	OrderBook& book = _orderBooks[order.symbol];
+	// Fill or kill: execute only if the whole quantity can be filled right now.
+	if (order.tif == TimeInForce::FOK && fillableQuantity(order, book) < order.quantity){
+		return {};
+	}
 	std::vector<Trade> trades = matchOrder(order, book);
 	_trades.insert(_trades.end(), trades.begin(), trades.end());
-	if (order.filledQuantity < order.quantity){
+	// Only a good-till-cancelled LIMIT order rests; MARKET, IOC and FOK leftovers are dropped.
+	bool rests = order.type == OrderType::LIMIT && order.tif == TimeInForce::GTC;
+	if (rests && order.filledQuantity < order.quantity){
 		book.addOrder(order);
 	}
 	return trades;
@@ -123,9 +158,31 @@ std::vector<Trade> MatchingEngine::submitOrder(Order order){
  * @param symbol The trading symbol (e.g., "AAPL") containing the order
  * @details Silently ignores if the symbol or order doesn't exist.
  */
-void MatchingEngine::cancelOrder(uint64_t orderId, const std::string& symbol){ 
-	if (_orderBooks.contains(symbol)){
-		_orderBooks[symbol].cancelOrder(orderId);
+bool MatchingEngine::cancelOrder(uint64_t orderId, const std::string& symbol){ 
+	auto it = _orderBooks.find(symbol);
+	if (it == _orderBooks.end()){
+		return false;
+	}
+	return it->second.cancelOrder(orderId);
+}
+
+uint64_t MatchingEngine::nextOrderId(){
+	return ++_lastOrderId;
+}
+
+bool MatchingEngine::hasRestingOrder(uint64_t orderId) const {
+	for (const auto& [symbol, book] : _orderBooks){
+		if (book.hasOrder(orderId)){
+			return true;
+		}
+	}
+	return false;
+}
+
+void MatchingEngine::resetBook(const std::string& symbol){
+	auto it = _orderBooks.find(symbol);
+	if (it != _orderBooks.end()){
+		it->second.clear();
 	}
 }
 

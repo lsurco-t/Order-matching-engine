@@ -12,6 +12,20 @@ enum class OrderType : uint8_t {
 };
 
 /**
+ * @brief How long an order may stay in the book
+ *
+ * - GTC (good till cancelled): any unfilled rest of a LIMIT order rests in the book.
+ * - IOC (immediate or cancel): fill what can be filled now, cancel the rest.
+ * - FOK (fill or kill): fill the whole quantity now, or nothing at all.
+ * MARKET orders never rest, so for them GTC behaves like IOC.
+ */
+enum class TimeInForce : uint8_t {
+	GTC,
+	IOC,
+	FOK
+};
+
+/**
  * @brief Represents a single order in the matching engine
  * 
  * Orders can be partially filled through multiple trades. The difference between
@@ -33,4 +47,5 @@ struct Order {
 	std::string symbol;        ///< Stock/asset symbol (e.g., "AAPL", "GOOG")
 	OrderSide side;            ///< BUY or SELL
 	OrderType type;            ///< LIMIT (specific price) or MARKET (any price)
+	TimeInForce tif = TimeInForce::GTC; ///< GTC, IOC or FOK
 };

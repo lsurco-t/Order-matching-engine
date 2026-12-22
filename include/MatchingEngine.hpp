@@ -61,6 +61,7 @@ class MatchingEngine {
 		 * @brief Counter for generating unique trade IDs
 		 */
 		uint64_t _nextTradeId;
+		uint64_t _lastOrderId;  ///< Highest order ID seen, used to assign new IDs
 
 		/**
 		 * @brief Core matching logic for a single order against an order book
@@ -70,6 +71,7 @@ class MatchingEngine {
 		 * @return Vector of trades generated from matching
 		 */
 		std::vector<Trade> matchOrder(Order& order, OrderBook& book);
+		uint64_t fillableQuantity(const Order& order, const OrderBook& book) const;
 		uint64_t GetCurrentTimeStamp() const;
 
 		
@@ -101,7 +103,17 @@ class MatchingEngine {
 		 * @param symbol The trading symbol (e.g., "AAPL") containing the order
 		 * @note Silently ignores if the symbol or order doesn't exist
 		 */
-		void cancelOrder (uint64_t orderId, const std::string& symbol);
+		/** @return true if the order was resting and has been cancelled */
+		bool cancelOrder (uint64_t orderId, const std::string& symbol);
+
+		/** @return a new order ID, higher than any ID the engine has seen */
+		uint64_t nextOrderId();
+
+		/** @return true if an order with this ID is resting in any book */
+		bool hasRestingOrder(uint64_t orderId) const;
+
+		/** @brief Remove every resting order for one symbol (its trades are kept) */
+		void resetBook(const std::string& symbol);
 		
 		/**
 		 * @brief Display the current state of an order book for a symbol

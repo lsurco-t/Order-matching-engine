@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include "order.hpp"
 
 /**
  * @brief Represents an executed trade between two orders
@@ -29,4 +30,5 @@ struct Trade {
 	uint64_t timestamp;      ///< Nanoseconds since epoch when trade executed
 	uint32_t quantity;       ///< Amount traded (shares/units)
 	std::string symbol;      ///< Stock/asset symbol (e.g., "AAPL", "GOOG")
+	OrderSide aggressor = OrderSide::BUY; ///< Side of the incoming order that caused the trade
 };
