@@ -1,186 +1,269 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import OrderForm from '@/components/OrderForm'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Header, { type Mode } from '@/components/Header'
+import OrderTicket, { type Feedback } from '@/components/OrderTicket'
 import OrderBook from '@/components/OrderBook'
-import TradeHistory from '@/components/TradeHistory'
-import Statistics from '@/components/Statistics'
-import { Order, Trade, OrderBookData } from '@/types'
+import ExecutionTape from '@/components/ExecutionTape'
+import EngineVisualizer from '@/components/EngineVisualizer'
+import BenchmarkPanel from '@/components/BenchmarkPanel'
+import { api } from '@/lib/api'
+import { int, toTick, usd } from '@/lib/format'
+import type { OrderBookData, OrderRequest, OrderResult, OrderType, Side, TradesData } from '@/types'
 
-// API Configuration - using Next.js proxy to avoid CORS issues
-const API_BASE_URL = '/api'
+const SYMBOLS = ['AAPL', 'TSLA', 'GOOGL', 'MSFT', 'AMZN', 'META', 'NVDA']
+
+// Where Seed Flow centres its liquidity when a book is empty.
+const REFERENCE_PRICE: Record<string, number> = {
+  AAPL: 184.2, TSLA: 248.4, GOOGL: 176.8, MSFT: 428.1, AMZN: 192.3, META: 512.5, NVDA: 138.6,
+}
+
+const POLL_MS = 1500
+const READY: Feedback = { tone: 'neutral', text: 'Ready for price-time execution.' }
+
+function describe(result: OrderResult): Feedback {
+  const { order, status, filledQuantity, restingQuantity, cancelledQuantity, trades } = result
+  const id = `Order #${order.orderId}`
+  const avg = filledQuantity ? trades.reduce((sum, t) => sum + t.price * t.quantity, 0) / filledQuantity : 0
+  const fills = `${int(filledQuantity)} sh in ${trades.length} trade${trades.length === 1 ? '' : 's'}, avg ${usd(avg)}`
+  switch (status) {
+    case 'FILLED':
+      return { tone: 'success', text: `${id} filled: ${fills}.` }
+    case 'PARTIALLY_FILLED':
+      return {
+        tone: 'success',
+        text: restingQuantity
+          ? `${id} partly filled: ${fills}; ${int(restingQuantity)} sh resting at ${usd(order.price)}.`
+          : `${id} partly filled: ${fills}; ${int(cancelledQuantity)} sh cancelled (${order.type === 'MARKET' ? 'market' : order.timeInForce}).`,
+      }
+    case 'RESTING':
+      return { tone: 'success', text: `${id} resting: ${int(restingQuantity)} sh at ${usd(order.price)}.` }
+    case 'KILLED':
+      return { tone: 'neutral', text: `${id} killed (FOK): the book couldn't fill all ${int(order.quantity)} sh at once.` }
+    default:
+      return { tone: 'neutral', text: `${id} cancelled: nothing in the book to match (${order.type === 'MARKET' ? 'market' : order.timeInForce}).` }
+  }
+}
 
 export default function Home() {
-  const [selectedSymbol, setSelectedSymbol] = useState('AAPL')
-  const [trades, setTrades] = useState<Trade[]>([])
-  const [orderBook, setOrderBook] = useState<OrderBookData | null>(null)
-  const [refreshTrigger, setRefreshTrigger] = useState(0)
-  const [nextOrderId, setNextOrderId] = useState(1000)
+  const [mode, setMode] = useState<Mode>('trade')
+  const [symbol, setSymbol] = useState('AAPL')
+  const [book, setBook] = useState<OrderBookData | null>(null)
+  const [trades, setTrades] = useState<TradesData | null>(null)
+  const [online, setOnline] = useState<boolean | null>(null)
+  const [side, setSide] = useState<Side>('BUY')
+  const [type, setType] = useState<OrderType>('LIMIT')
+  const [price, setPrice] = useState('')
+  const [feedback, setFeedback] = useState<Feedback>(READY)
+  const [liquidityBusy, setLiquidityBusy] = useState(false)
+  const [measuredMeanNs, setMeasuredMeanNs] = useState<number | null>(null)
 
-  const symbols = ['AAPL', 'TSLA', 'GOOGL', 'MSFT', 'AMZN', 'META', 'NVDA']
+  const symbolRef = useRef(symbol)
+  symbolRef.current = symbol
+  const priceTouched = useRef(false)
 
-  // Fetch order book
-  useEffect(() => {
-    fetchOrderBook()
-  }, [selectedSymbol, refreshTrigger])
-
-  // Fetch trades
-  useEffect(() => {
-    fetchTrades()
-    const interval = setInterval(fetchTrades, 2000)
-    return () => clearInterval(interval)
+  const refresh = useCallback(async () => {
+    const current = symbolRef.current
+    try {
+      const [b, t] = await Promise.all([api.orderBook(current), api.trades(current, 8)])
+      if (symbolRef.current !== current) return // the user switched symbols meanwhile
+      setBook(b)
+      setTrades(t)
+      setOnline(true)
+      return b
+    } catch {
+      setOnline(false)
+    }
   }, [])
 
-  const fetchOrderBook = async () => {
+  // Poll the selected symbol; refetch right away when it changes.
+  useEffect(() => {
+    setBook(null)
+    setTrades(null)
+    priceTouched.current = false
+    refresh()
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [symbol, refresh])
+
+  const bestBid = book?.bids[0]?.price ?? null
+  const bestAsk = book?.asks[0]?.price ?? null
+
+  // Until the user types a price, follow the touch: best ask for a buy, best bid for a sell.
+  useEffect(() => {
+    if (priceTouched.current) return
+    const touch = side === 'BUY' ? bestAsk ?? bestBid : bestBid ?? bestAsk
+    setPrice((touch ?? REFERENCE_PRICE[symbol]).toFixed(2))
+  }, [side, bestBid, bestAsk, symbol])
+
+  const changeSymbol = (next: string) => {
+    if (next === symbol) return
+    setSymbol(next)
+    setFeedback(READY)
+  }
+
+  const pickPrice = (value: number) => {
+    priceTouched.current = true
+    setType('LIMIT')
+    setPrice(value.toFixed(2))
+  }
+
+  const submitOrder = async (order: OrderRequest) => {
+    if (!Number.isInteger(order.quantity) || order.quantity <= 0) {
+      setFeedback({ tone: 'error', text: 'Enter a whole number of shares above 0.' })
+      return
+    }
+    if (order.type === 'LIMIT' && !(order.price && order.price > 0)) {
+      setFeedback({ tone: 'error', text: 'A limit order needs a price above $0.' })
+      return
+    }
     try {
-      const response = await fetch(`${API_BASE_URL}/orderbook/${selectedSymbol}`)
-      const data = await response.json()
-      
-      // Transform API response to match our OrderBookData type
-      const transformedOrderBook: OrderBookData = {
-        symbol: data.symbol,
-        bids: data.bids.map((level: any) => ({
-          price: level.price,
-          quantity: level.quantity,
-          orders: 1 // API doesn't return order count yet
-        })),
-        asks: data.asks.map((level: any) => ({
-          price: level.price,
-          quantity: level.quantity,
-          orders: 1
-        })),
-        spread: data.bids.length && data.asks.length 
-          ? data.asks[0].price - data.bids[0].price 
-          : 0
-      }
-      
-      setOrderBook(transformedOrderBook)
-    } catch (error) {
-      console.error('Error fetching order book:', error)
-      // Set empty order book on error
-      setOrderBook({
-        symbol: selectedSymbol,
-        bids: [],
-        asks: [],
-        spread: 0
-      })
+      const result = await api.submitOrder(order)
+      setFeedback(describe(result))
+      await refresh()
+    } catch (e) {
+      setFeedback({ tone: 'error', text: (e as Error).message })
     }
   }
 
-  const fetchTrades = async () => {
+  // Seed Flow sends real limit orders to the engine: five levels a side, one to three orders per level.
+  const seedFlow = async () => {
+    setLiquidityBusy(true)
     try {
-      const response = await fetch(`${API_BASE_URL}/trades?limit=50`)
-      const data = await response.json()
-      
-      // Transform API response to match our Trade type
-      const transformedTrades: Trade[] = data.trades.map((trade: any) => ({
-        tradeId: trade.tradeId,
-        buyOrderId: trade.buyOrderId,
-        sellOrderId: trade.sellOrderId,
-        price: trade.price,
-        quantity: trade.quantity,
-        symbol: trade.symbol,
-        timestamp: trade.timestamp / 1000000 // Convert nanoseconds to milliseconds
-      }))
-      
-      setTrades(transformedTrades)
-    } catch (error) {
-      console.error('Error fetching trades:', error)
-      setTrades([])
+      const latest = (await refresh()) ?? book
+      const bid = latest?.bids[0]?.price
+      const ask = latest?.asks[0]?.price
+      let centre = bid !== undefined && ask !== undefined ? (bid + ask) / 2 : bid ?? (ask !== undefined ? ask - 0.05 : REFERENCE_PRICE[symbol])
+      centre = Math.floor(toTick(centre) * 100 + 1e-6) / 100
+      if (ask !== undefined && centre >= ask) centre = toTick(ask - 0.05)
+      let sent = 0
+      for (let level = 0; level < 5; level++) {
+        const bidPrice = +(centre - 0.05 * level).toFixed(2)
+        const askPrice = +(centre + 0.05 * (level + 1)).toFixed(2)
+        for (const [s, p] of [['BUY', bidPrice], ['SELL', askPrice]] as const) {
+          const count = 1 + Math.floor(Math.random() * 3)
+          for (let i = 0; i < count; i++) {
+            await api.submitOrder({ symbol, side: s, type: 'LIMIT', timeInForce: 'GTC', price: p, quantity: 10 * (3 + Math.floor(Math.random() * 22)) })
+            sent++
+          }
+        }
+      }
+      setFeedback({ tone: 'neutral', text: `Seeded ${sent} resting orders around ${usd(centre)}.` })
+      await refresh()
+    } catch (e) {
+      setFeedback({ tone: 'error', text: (e as Error).message })
+    } finally {
+      setLiquidityBusy(false)
     }
   }
 
-  const handleOrderSubmit = async (order: Order) => {
+  const resetBook = async () => {
+    setLiquidityBusy(true)
     try {
-      // Generate unique order ID
-      const orderId = nextOrderId
-      setNextOrderId(prev => prev + 1)
-      
-      // Submit order to API
-      const response = await fetch(`${API_BASE_URL}/orders`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          orderId: orderId,
-          symbol: order.symbol,
-          side: order.side,
-          type: order.type,
-          price: order.price,
-          quantity: order.quantity
-        })
-      })
-      
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.error('API Error:', errorText)
-        throw new Error(`Failed to submit order: ${response.status} - ${errorText}`)
-      }
-      
-      const result = await response.json()
-      
-      // Trigger refresh to update order book and trades
-      setRefreshTrigger(prev => prev + 1)
-      fetchTrades()
-      
-      alert(`Order ${orderId} submitted successfully! ${result.tradesExecuted || 0} trade(s) executed.`)
-    } catch (error) {
-      console.error('Error submitting order:', error)
-      alert('Error submitting order: ' + (error as Error).message)
+      await api.resetBook(symbol)
+      setFeedback({ tone: 'neutral', text: `${symbol} order book cleared. Trades are kept.` })
+      await refresh()
+    } catch (e) {
+      setFeedback({ tone: 'error', text: (e as Error).message })
+    } finally {
+      setLiquidityBusy(false)
     }
   }
 
   return (
-    <main className="min-h-screen bg-gray-900 text-white p-4">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <header className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Order Matching Engine</h1>
-          <p className="text-gray-400">High-performance trading system</p>
-        </header>
+    <div className="min-h-screen flex flex-col">
+      <Header
+        mode={mode}
+        onModeChange={setMode}
+        symbols={SYMBOLS}
+        symbol={symbol}
+        onSymbolChange={changeSymbol}
+        bestBid={bestBid}
+        bestAsk={bestAsk}
+        tradeCount={trades?.total ?? 0}
+        notional={trades?.notional ?? 0}
+        online={online}
+        measuredMeanNs={measuredMeanNs}
+      />
 
-        {/* Symbol Selector */}
-        <div className="mb-6">
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {symbols.map(symbol => (
-              <button
-                key={symbol}
-                onClick={() => setSelectedSymbol(symbol)}
-                className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
-                  selectedSymbol === symbol
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-                }`}
-              >
-                {symbol}
-              </button>
-            ))}
-          </div>
-        </div>
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-page-margin py-gutter-xl">
+        {online === false && (
+          <p role="alert" className="mb-gutter-lg p-gutter-md rounded border border-dark-error-container bg-dark-surface-container-lowest font-body text-body-md text-dark-on-surface">
+            Can&apos;t reach the matching engine. Start it with <code className="font-mono text-mono-md text-dark-primary">make &amp;&amp; ./api_server</code>{' '}
+            in the project root; this page reconnects by itself.
+          </p>
+        )}
 
-        {/* Statistics */}
-        <Statistics trades={trades} />
-
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          {/* Order Form */}
-          <div className="lg:col-span-1">
-            <OrderForm 
-              symbol={selectedSymbol} 
-              onSubmit={handleOrderSubmit}
+        <section
+          id="mode-panel-trade"
+          role="tabpanel"
+          aria-labelledby="mode-tab-trade"
+          hidden={mode !== 'trade'}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start"
+        >
+          <div className="lg:col-span-4 flex flex-col gap-gutter-lg">
+            <OrderTicket
+              symbol={symbol}
+              side={side}
+              onSideChange={(s) => {
+                setSide(s)
+                priceTouched.current = false
+              }}
+              type={type}
+              onTypeChange={setType}
+              price={price}
+              onPriceChange={(p) => {
+                priceTouched.current = true
+                setPrice(p)
+              }}
+              bestBid={bestBid}
+              bestAsk={bestAsk}
+              feedback={feedback}
+              onSubmit={submitOrder}
             />
+
+            <div className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-sm">
+              <div>
+                <p className="font-label text-label-md text-dark-on-surface">Book Liquidity</p>
+                <p className="font-body text-body-sm text-dark-on-surface-variant">Seed levels or clear book</p>
+              </div>
+              <div className="flex items-center gap-gutter-xs">
+                <button
+                  type="button"
+                  onClick={seedFlow}
+                  disabled={liquidityBusy}
+                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high disabled:opacity-60 font-label text-label-md text-dark-on-surface transition-colors duration-state-change"
+                >
+                  Seed Flow
+                </button>
+                <button
+                  type="button"
+                  onClick={resetBook}
+                  disabled={liquidityBusy}
+                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low disabled:opacity-60 font-label text-label-md text-dark-on-surface-variant transition-colors duration-state-change"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Order Book */}
-          <div className="lg:col-span-2">
-            <OrderBook orderBook={orderBook} />
+          <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+            <OrderBook symbol={symbol} book={book} onPickPrice={pickPrice} />
+            <ExecutionTape trades={trades?.trades ?? []} total={trades?.total ?? 0} />
           </div>
-        </div>
+        </section>
 
-        {/* Trade History */}
-        <TradeHistory trades={trades} />
-      </div>
-    </main>
+        <section id="mode-panel-engine" role="tabpanel" aria-labelledby="mode-tab-engine" hidden={mode !== 'engine'}>
+          <EngineVisualizer />
+        </section>
+
+        <section id="mode-panel-benchmark" role="tabpanel" aria-labelledby="mode-tab-benchmark" hidden={mode !== 'benchmark'}>
+          <BenchmarkPanel onResult={(r) => setMeasuredMeanNs(r.meanNs)} />
+        </section>
+      </main>
+    </div>
   )
 }
