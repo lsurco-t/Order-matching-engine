@@ -201,7 +201,7 @@ export default function Home() {
           role="tabpanel"
           aria-labelledby="mode-tab-trade"
           hidden={mode !== 'trade'}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start"
+          className="animate-mode-switch grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start"
         >
           <div className="lg:col-span-4 flex flex-col gap-gutter-lg">
             <OrderTicket
@@ -226,7 +226,7 @@ export default function Home() {
 
             <div className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-sm">
               <div>
-                <p className="font-label text-label-md text-dark-on-surface">Book Liquidity</p>
+                <p className="font-label text-label-md text-dark-on-surface">Book liquidity</p>
                 <p className="font-body text-body-sm text-dark-on-surface-variant">Seed levels or clear book</p>
               </div>
               <div className="flex items-center gap-gutter-xs">
@@ -234,7 +234,7 @@ export default function Home() {
                   type="button"
                   onClick={seedFlow}
                   disabled={liquidityBusy}
-                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high disabled:opacity-60 font-label text-label-md text-dark-on-surface transition-colors duration-state-change"
+                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high disabled:opacity-60 font-label text-label-md text-dark-on-surface transition-colors duration-state-change ease-state-change"
                 >
                   Seed Flow
                 </button>
@@ -242,9 +242,9 @@ export default function Home() {
                   type="button"
                   onClick={resetBook}
                   disabled={liquidityBusy}
-                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low disabled:opacity-60 font-label text-label-md text-dark-on-surface-variant transition-colors duration-state-change"
+                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low disabled:opacity-60 font-label text-label-md text-dark-on-surface-variant transition-colors duration-state-change ease-state-change"
                 >
-                  Reset
+                  Reset Book
                 </button>
               </div>
             </div>
@@ -256,11 +256,23 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="mode-panel-engine" role="tabpanel" aria-labelledby="mode-tab-engine" hidden={mode !== 'engine'}>
+        <section
+          id="mode-panel-engine"
+          role="tabpanel"
+          aria-labelledby="mode-tab-engine"
+          hidden={mode !== 'engine'}
+          className="animate-mode-switch"
+        >
           <EngineVisualizer />
         </section>
 
-        <section id="mode-panel-benchmark" role="tabpanel" aria-labelledby="mode-tab-benchmark" hidden={mode !== 'benchmark'}>
+        <section
+          id="mode-panel-benchmark"
+          role="tabpanel"
+          aria-labelledby="mode-tab-benchmark"
+          hidden={mode !== 'benchmark'}
+          className="animate-mode-switch"
+        >
           <BenchmarkPanel onResult={(r) => setMeasuredMeanNs(r.meanNs)} />
         </section>
       </main>

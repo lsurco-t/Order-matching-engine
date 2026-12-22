@@ -80,7 +80,7 @@ export default function Header(props: HeaderProps) {
                 tabIndex={active ? 0 : -1}
                 onClick={() => onModeChange(m.id)}
                 onKeyDown={(e) => onTabKey(e, i)}
-                className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg transition-colors duration-state-change ${
+                className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
                   active
                     ? 'bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant'
                     : 'text-dark-on-surface-variant hover:text-dark-on-surface border border-transparent'
@@ -107,7 +107,7 @@ export default function Header(props: HeaderProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSymbolChange(s)}
-                  className={`px-gutter-md py-gutter-xs rounded-sm font-mono text-mono-sm border transition-colors duration-state-change ${
+                  className={`px-gutter-md py-gutter-xs rounded-full font-mono text-mono-sm border transition-colors duration-state-change ease-state-change ${
                     active
                       ? 'bg-dark-surface-container-high text-dark-primary border-dark-primary'
                       : 'bg-dark-surface-container-lowest text-dark-on-surface-variant border-dark-outline-variant hover:text-dark-on-surface'
@@ -120,8 +120,8 @@ export default function Header(props: HeaderProps) {
           </nav>
 
           <dl className="flex flex-wrap items-center gap-gutter-xl">
-            <Kpi label="Best Bid" value={bestBid !== null ? usd(bestBid) : '—'} tone="text-dark-bid" />
-            <Kpi label="Best Ask" value={bestAsk !== null ? usd(bestAsk) : '—'} tone="text-dark-ask" />
+            <Kpi label="Best bid" value={bestBid !== null ? usd(bestBid) : '—'} tone="text-dark-bid" />
+            <Kpi label="Best ask" value={bestAsk !== null ? usd(bestAsk) : '—'} tone="text-dark-ask" />
             <Kpi label="Spread" value={spread !== null ? usd(spread) : '—'} />
             <Kpi label="Trades" value={int(tradeCount)} />
             <Kpi label="Volume" value={usd(notional)} tone="text-dark-primary" />

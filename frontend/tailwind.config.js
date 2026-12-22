@@ -145,6 +145,12 @@ module.exports = {
         'depth-update': '0ms',
         'mode-switch': '0ms',
       },
+      keyframes: {
+        'mode-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+      },
+      animation: {
+        'mode-switch': 'mode-in 200ms cubic-bezier(0.2, 0, 0, 1)',
+      },
       transitionTimingFunction: {
         'state-change': 'ease-out',
         'depth-update': 'cubic-bezier(0.2, 0, 0, 1)',

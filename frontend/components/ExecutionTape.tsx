@@ -8,7 +8,7 @@ export default function ExecutionTape({ trades, total }: { trades: Trade[]; tota
     <article className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
       <header className="flex items-center justify-between gap-gutter-sm">
         <div>
-          <h2 className="font-title text-title-lg text-dark-on-surface">Execution Tape</h2>
+          <h2 className="font-title text-title-lg text-dark-on-surface">Execution tape</h2>
           <p className="font-body text-body-sm text-dark-on-surface-variant">Matched fills ordered newest first</p>
         </div>
         <span className="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums whitespace-nowrap">
@@ -36,9 +36,9 @@ export default function ExecutionTape({ trades, total }: { trades: Trade[]; tota
               </tr>
             ) : (
               trades.map((t) => (
-                <tr key={t.tradeId} className="hover:bg-dark-surface-container-low transition-colors duration-state-change">
+                <tr key={t.tradeId} className="hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">
                   <td className="px-gutter-lg py-gutter-sm font-mono text-mono-md text-dark-on-surface-variant tabular-nums whitespace-nowrap">{clock(t.timestamp)}</td>
-                  <td className={`px-gutter-lg py-gutter-sm font-mono text-mono-sm ${t.aggressor === 'BUY' ? 'text-dark-bid' : 'text-dark-ask'}`}>{t.aggressor}</td>
+                  <td className={`px-gutter-lg py-gutter-sm font-label text-label-md ${t.aggressor === 'BUY' ? 'text-dark-bid' : 'text-dark-ask'}`}>{t.aggressor === 'BUY' ? 'Buy' : 'Sell'}</td>
                   <td className="px-gutter-lg py-gutter-sm font-mono text-mono-md text-dark-on-surface text-right tabular-nums">{usd(t.price)}</td>
                   <td className="px-gutter-lg py-gutter-sm font-mono text-mono-md text-dark-on-surface text-right tabular-nums">{int(t.quantity)}</td>
                   <td

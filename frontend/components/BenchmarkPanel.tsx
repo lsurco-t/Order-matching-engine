@@ -6,9 +6,9 @@ import { api } from '@/lib/api'
 import { duration, int } from '@/lib/format'
 
 const PRESETS = [
-  { operations: 1000, title: '1,000-Operation Burst', detail: '60% limit · 30% market · 10% cancel' },
-  { operations: 10000, title: '10,000-Operation Stress Test', detail: 'Same mix, 10× the flow' },
-  { operations: 50000, title: '50,000-Operation Throughput', detail: 'Same mix, deeper book over the run' },
+  { operations: 1000, title: '1,000-operation burst', detail: '60% limit · 30% market · 10% cancel' },
+  { operations: 10000, title: '10,000-operation stress test', detail: 'Same mix, 10× the flow' },
+  { operations: 50000, title: '50,000-operation throughput', detail: 'Same mix, deeper book over the run' },
 ]
 
 interface BenchmarkPanelProps {
@@ -46,12 +46,12 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
       <article className="lg:col-span-4 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
         <header>
-          <h2 className="font-title text-title-lg text-dark-on-surface">Load Simulator</h2>
+          <h2 className="font-title text-title-lg text-dark-on-surface">Load simulator</h2>
           <p className="font-body text-body-sm text-dark-on-surface-variant">Benchmark matching throughput &amp; tail latency</p>
         </header>
 
         <fieldset className="flex flex-col gap-gutter-sm">
-          <legend className="font-label text-label-md text-dark-on-surface-variant mb-gutter-sm">Workload Preset</legend>
+          <legend className="font-label text-label-md text-dark-on-surface-variant mb-gutter-sm">Workload preset</legend>
           {PRESETS.map((p) => {
             const active = p.operations === selected
             const ms = lastRun[p.operations]
@@ -61,7 +61,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelected(p.operations)}
-                className={`text-left p-gutter-md rounded border flex items-center justify-between gap-gutter-md transition-colors duration-state-change ${
+                className={`text-left p-gutter-md rounded border flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change ${
                   active ? 'border-dark-primary bg-dark-surface-container-low' : 'border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low'
                 }`}
               >
@@ -70,7 +70,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
                   <p className="font-body text-body-sm text-dark-on-surface-variant">{p.detail}</p>
                 </div>
                 <span
-                  className={`font-mono text-mono-sm whitespace-nowrap ${active ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}
+                  className={`font-mono text-mono-sm tabular-nums whitespace-nowrap ${active ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}
                   title={ms !== undefined ? 'Wall time of the last run' : undefined}
                 >
                   {ms !== undefined ? `${ms.toFixed(1)} ms` : 'not run'}
@@ -84,7 +84,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
           type="button"
           onClick={run}
           disabled={running}
-          className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-60 transition-colors duration-state-change"
+          className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-60 transition-colors duration-state-change ease-state-change"
         >
           <span className="material-symbols-outlined !text-title-md" aria-hidden="true">bolt</span>
           {running ? 'Running…' : `Run ${int(selected)}-Operation Burst`}
@@ -100,16 +100,16 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
 
       <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-lg">
-          <Tile label="Throughput" value={result ? `${int(result.throughputPerSec)}/s` : '—'} tone="text-dark-primary" />
-          <Tile label="Mean Latency" value={result ? duration(result.meanNs) : '—'} />
-          <Tile label="P99 Latency" value={result ? duration(result.p99Ns) : '—'} tone="text-dark-secondary" />
-          <Tile label="Fill Ratio" value={result ? `${(result.fillRatio * 100).toFixed(1)}%` : '—'} tone="text-dark-bid" />
+          <Tile label="Throughput" value={result ? `${int(result.throughputPerSec)} ops/s` : '—'} tone="text-dark-primary" />
+          <Tile label="Mean latency" value={result ? duration(result.meanNs) : '—'} />
+          <Tile label="P99 latency" value={result ? duration(result.p99Ns) : '—'} tone="text-dark-secondary" />
+          <Tile label="Fill ratio" value={result ? `${(result.fillRatio * 100).toFixed(1)}%` : '—'} tone="text-dark-bid" />
         </div>
 
         <article className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
           <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
             <div>
-              <h3 className="font-title text-title-lg text-dark-on-surface">Order Match Latency Distribution</h3>
+              <h3 className="font-title text-title-lg text-dark-on-surface">Order match latency distribution</h3>
               <p className="font-body text-body-sm text-dark-on-surface-variant">Time per operation, measured with std::chrono::steady_clock · log scale</p>
             </div>
             <span className="font-mono text-mono-sm text-dark-on-surface-variant">std::map levels · FIFO list per price</span>
@@ -123,10 +123,10 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
                   <div key={b.label} className="flex flex-col items-center gap-gutter-xs h-full justify-end" title={`${int(b.count)} operations`}>
                     <span className="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">{int(b.count)}</span>
                     <div
-                      className={`w-full rounded-t-sm transition-all duration-depth-update ${barTone(i)}`}
+                      className={`w-full rounded-t-sm transition-all duration-depth-update ease-depth-update ${barTone(i)}`}
                       style={{ height: `${b.count ? Math.max(2, (Math.log10(1 + b.count) / maxLog) * 100) : 0}%` }}
                     />
-                    <span className="font-mono text-mono-sm text-dark-on-surface-variant whitespace-nowrap">{b.label}</span>
+                    <span className="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums whitespace-nowrap">{b.label}</span>
                   </div>
                 ))}
               </div>

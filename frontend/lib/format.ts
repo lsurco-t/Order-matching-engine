@@ -10,11 +10,12 @@ export function clock(ns: number) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
 }
 
-/** Nanoseconds → "240 ns" or "1.4 µs" */
+/** Nanoseconds → microseconds: "0.24 µs", "4.2 µs", "1,250 µs" */
 export function duration(ns: number) {
-  if (ns < 1000) return `${Math.round(ns)} ns`
-  if (ns < 1e6) return `${(ns / 1000).toFixed(1)} µs`
-  return `${(ns / 1e6).toFixed(2)} ms`
+  const us = ns / 1000
+  if (us < 10) return `${us.toFixed(2)} µs`
+  if (us < 1000) return `${us.toFixed(1)} µs`
+  return `${Math.round(us).toLocaleString('en-US')} µs`
 }
 
 /** Snap a price to the 0.05 tick used by the demo liquidity. */

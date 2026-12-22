@@ -24,7 +24,7 @@ export default function OrderBook({ symbol, book, depth = 8, onPickPrice }: Orde
     <article className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
       <header className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-dark-outline-variant">
         <div className="flex items-baseline gap-gutter-md">
-          <h2 className="font-title text-title-lg text-dark-on-surface">Order Book — {symbol}</h2>
+          <h2 className="font-title text-title-lg text-dark-on-surface">Order book — {symbol}</h2>
           <span className="font-body text-body-sm text-dark-on-surface-variant">L2 price-level depth</span>
         </div>
         <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-sm bg-dark-surface border border-dark-outline-variant">
@@ -36,8 +36,8 @@ export default function OrderBook({ symbol, book, depth = 8, onPickPrice }: Orde
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
-        <BookSide title="Bid Price" side="bid" levels={bids} maxQty={maxQty} onPickPrice={onPickPrice} />
-        <BookSide title="Ask Price" side="ask" levels={asks} maxQty={maxQty} onPickPrice={onPickPrice} />
+        <BookSide title="Bid price" side="bid" levels={bids} maxQty={maxQty} onPickPrice={onPickPrice} />
+        <BookSide title="Ask price" side="ask" levels={asks} maxQty={maxQty} onPickPrice={onPickPrice} />
       </div>
     </article>
   )
@@ -78,11 +78,11 @@ function BookSide({
                   type="button"
                   onClick={() => onPickPrice(level.price)}
                   aria-label={`${isBid ? 'Bid' : 'Ask'} ${usd(level.price)}, ${int(level.quantity)} shares in ${level.orders} orders. Use this price.`}
-                  className="relative w-full overflow-hidden rounded-sm px-gutter-sm py-gutter-xs grid grid-cols-3 items-center text-left hover:bg-dark-surface-container-low transition-colors duration-state-change"
+                  className="relative w-full overflow-hidden rounded px-gutter-sm py-gutter-xs grid grid-cols-3 items-center text-left hover:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change"
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-y-0 opacity-35 transition-all duration-depth-update ${
+                    className={`absolute inset-y-0 opacity-35 transition-all duration-depth-update ease-depth-update ${
                       isBid ? 'right-0 bg-dark-bid-container' : 'left-0 bg-dark-ask-container'
                     }`}
                     style={{ width: `${pct}%` }}
