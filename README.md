@@ -75,29 +75,47 @@ curl http://localhost:8080/api/health
 curl -X POST http://localhost:8080/api/orders \
   -H "Content-Type: application/json" \
   -d '{
-    "orderId": 1001,
     "symbol": "AAPL",
     "side": "BUY",
     "type": "LIMIT",
+    "timeInForce": "GTC",
     "price": 150.50,
     "quantity": 100
   }'
 ```
+- `orderId` is optional: leave it out and the engine assigns the next free ID. An ID that is already resting is refused with `409`.
+- `timeInForce` is `GTC` (default: an unfilled rest stays in the book), `IOC` (fill what you can now, cancel the rest) or `FOK` (fill everything now or nothing). MARKET orders never rest.
+- The response includes `status` (`FILLED`, `PARTIALLY_FILLED`, `RESTING`, `CANCELLED` or `KILLED`), `filledQuantity`, `restingQuantity`, `cancelledQuantity` and the `trades` the order produced.
 
 ### Get Trades
 ```bash
-curl http://localhost:8080/api/trades?symbol=AAPL&limit=50
+curl "http://localhost:8080/api/trades?symbol=AAPL&limit=50"
 ```
+Newest first. Each trade has an `aggressor` (the side of the incoming order). `total` and `notional` cover every trade for the symbol.
 
 ### Get Order Book
 ```bash
 curl http://localhost:8080/api/orderbook/AAPL
 ```
+Each level has `price`, `quantity` and `orders` (resting orders at that price).
+
+### Reset Order Book
+```bash
+curl -X DELETE http://localhost:8080/api/orderbook/AAPL
+```
+Removes every resting order for the symbol; trade history is kept.
 
 ### Cancel Order
 ```bash
 curl -X DELETE "http://localhost:8080/api/orders/1001?symbol=AAPL"
 ```
+Returns `404` if no order with that ID is resting for the symbol.
+
+### Run a Benchmark
+```bash
+curl -X POST http://localhost:8080/api/benchmark -d '{"operations": 10000}'
+```
+Runs a synthetic flow (60% limit, 30% market, 10% cancel) through a separate engine instance and returns measured throughput, mean/p50/p99/p99.9/max latency, fill ratio and a latency histogram. Live books are not touched. `operations` goes up to 200,000.
 
 ---
 
@@ -108,6 +126,7 @@ curl -X DELETE "http://localhost:8080/api/orders/1001?symbol=AAPL"
 ├── include/              # C++ headers
 │   ├── httplib.h        # HTTP server library (header-only)
 │   ├── json.hpp         # JSON library (header-only)
+│   ├── Benchmark.hpp     # Measured load test
 │   ├── MatchingEngine.hpp
 │   ├── OrderBook.hpp
 │   ├── order.hpp
@@ -116,12 +135,15 @@ curl -X DELETE "http://localhost:8080/api/orders/1001?symbol=AAPL"
 ├── src/                 # C++ source files
 │   ├── main.cpp         # Test program with CLI
 │   ├── api_server.cpp   # REST API server
+│   ├── Benchmark.cpp
 │   ├── MatchingEngine.cpp
 │   └── OrderBook.cpp
 ├── frontend/            # Next.js React app
 │   ├── app/            # Pages
-│   ├── components/     # React components
+│   ├── components/     # Header, OrderTicket, OrderBook, ExecutionTape, EngineVisualizer, BenchmarkPanel
+│   ├── lib/            # API client and formatting
 │   ├── types/          # TypeScript types
+│   ├── tailwind.config.js  # OrderFlow design tokens
 │   ├── next.config.js  # API proxy configuration
 │   └── package.json
 ├── Makefile
@@ -223,27 +245,30 @@ ps aux | grep -E "(api_server|next dev)" | grep -v grep
 ### Core Matching Engine
 ✅ Price-time priority algorithm  
 ✅ LIMIT and MARKET order support  
+✅ Time in force: GTC, IOC and FOK  
 ✅ Partial order fills  
 ✅ Multiple trading symbols  
 ✅ Order cancellation  
 ✅ Trade history  
-✅ Order book snapshots  
+✅ Order book snapshots with order counts per level  
+✅ Aggressor side recorded on every trade  
 
 ### REST API
 ✅ Submit orders (POST /api/orders)  
 ✅ Get trades (GET /api/trades)  
 ✅ Get order book (GET /api/orderbook/:symbol)  
 ✅ Cancel orders (DELETE /api/orders/:id)  
+✅ Reset a book (DELETE /api/orderbook/:symbol)  
+✅ Benchmark (POST /api/benchmark)  
 ✅ Health check (GET /api/health)  
-✅ Multi-threaded request handling  
+✅ Multi-threaded request handling (engine access is serialised with a mutex)  
 
-### Frontend
-✅ Real-time order placement  
-✅ Live order book display  
-✅ Trade history table  
-✅ Statistics dashboard  
-✅ Multiple symbol support  
-✅ Auto-refresh every 2 seconds  
+### Frontend (OrderFlow)
+✅ **Trade**: order ticket (side, LIMIT/MARKET, time in force, quantity presets), L2 order book with order counts (click a level to use its price), execution tape with aggressor, and Seed Flow / Reset for the book  
+✅ **Matching Engine**: step-through example of price-time (FIFO) matching  
+✅ **Benchmark**: runs the C++ benchmark and charts the measured latency distribution  
+✅ Best bid/ask, spread, trade count and volume per symbol  
+✅ Polls the engine every 1.5 seconds and shows when it is offline  
 
 ---
 
@@ -292,7 +317,7 @@ $150.50 → 15050 cents (uint64_t)
 
 ### Data Structures
 - **OrderBook**: `std::map` with custom comparators for price-time priority
-- **Order Storage**: `std::deque` for FIFO within price levels
+- **Order Storage**: `std::list` for FIFO within price levels (iterators stay valid, so cancels are safe)
 - **Order Lookup**: `std::unordered_map` for O(1) cancellation
 - **Trade History**: `std::vector` for chronological storage
 
@@ -307,7 +332,7 @@ $150.50 → 15050 cents (uint64_t)
 - [ ] Authentication/authorization
 - [ ] Rate limiting
 - [ ] Logging system
-- [ ] Performance metrics
+- [x] Performance metrics (`POST /api/benchmark`)
 
 ---
 
