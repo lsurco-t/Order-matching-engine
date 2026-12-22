@@ -61,10 +61,10 @@ const SCENARIO: Step[] = [
 ]
 
 const CHIP: Record<QueueState, string> = {
-  waiting: 'bg-dark-surface-container-low border-dark-outline-variant text-dark-on-surface',
+  waiting: 'bg-dark-surface-container border-dark-outline-variant text-dark-on-surface',
   next: 'bg-dark-secondary-container border-dark-secondary text-dark-on-secondary-container',
   filled: 'bg-dark-surface-container border-dark-outline-variant text-dark-on-surface-variant opacity-50 line-through',
-  partial: 'bg-dark-bid-container border-dark-bid text-dark-on-bid-container',
+  partial: 'bg-dark-ask-container border-dark-ask text-dark-on-ask-container',
 }
 
 const STATE_LABEL: Record<QueueState, string> = {
@@ -116,7 +116,7 @@ export default function EngineVisualizer() {
             </span>
           </header>
 
-          <div className="p-gutter-lg rounded bg-dark-surface border border-dark-outline-variant flex flex-col gap-gutter-sm">
+          <div className="p-gutter-lg rounded bg-dark-surface-container-low border border-dark-outline-variant flex flex-col gap-gutter-sm">
             <div className="flex items-baseline justify-between">
               <span className="font-mono text-mono-md text-dark-bid">Buy LIMIT</span>
               <span className="font-mono text-mono-sm text-dark-on-surface-variant">#ORD-9012</span>
@@ -131,7 +131,7 @@ export default function EngineVisualizer() {
             <span className="font-label text-label-md text-dark-on-surface-variant">Engine trace</span>
             <ol className="flex flex-col gap-gutter-xs font-mono text-mono-sm tabular-nums" aria-live="polite">
               {s.trace.map((line, i) => (
-                <li key={line} className="p-gutter-sm rounded bg-dark-surface border border-dark-outline-variant text-dark-on-surface">
+                <li key={line} className="p-gutter-sm rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface">
                   <span className="text-dark-primary">{i + 1}.</span> {line}
                 </li>
               ))}
@@ -147,7 +147,7 @@ export default function EngineVisualizer() {
 
           <div className="flex flex-col gap-gutter-md">
             {s.levels.map((level) => (
-              <div key={level.price} className="p-gutter-md rounded border border-dark-outline-variant bg-dark-surface flex flex-col gap-gutter-sm">
+              <div key={level.price} className="p-gutter-md rounded border border-dark-outline-variant bg-dark-surface-container-low flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-mono-md text-dark-ask tabular-nums">{level.price}</span>
                   <span className="font-label text-label-sm text-dark-on-surface-variant">{level.status}</span>

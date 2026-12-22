@@ -242,7 +242,7 @@ export default function Home() {
                   type="button"
                   onClick={resetBook}
                   disabled={liquidityBusy}
-                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low disabled:opacity-60 font-label text-label-md text-dark-on-surface-variant transition-colors duration-state-change ease-state-change"
+                  className="px-gutter-md py-gutter-xs rounded border border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high disabled:opacity-60 font-label text-label-md text-dark-on-surface-variant transition-colors duration-state-change ease-state-change"
                 >
                   Reset Book
                 </button>

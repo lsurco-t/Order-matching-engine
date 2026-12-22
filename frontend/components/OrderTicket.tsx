@@ -116,7 +116,7 @@ export default function OrderTicket(props: OrderTicketProps) {
       </header>
 
       <form onSubmit={submit} className="flex flex-col gap-gutter-lg" noValidate>
-        <div role="group" aria-label="Side" className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded bg-dark-surface border border-dark-outline-variant">
+        <div role="group" aria-label="Side" className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded bg-dark-surface-container-low border border-dark-outline-variant">
           {sideButton('BUY', 'Buy')}
           {sideButton('SELL', 'Sell')}
         </div>
@@ -124,7 +124,7 @@ export default function OrderTicket(props: OrderTicketProps) {
         <div className="grid grid-cols-2 gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <span id="type-label" className="font-label text-label-md text-dark-on-surface-variant">Type</span>
-            <div role="group" aria-labelledby="type-label" className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded bg-dark-surface border border-dark-outline-variant">
+            <div role="group" aria-labelledby="type-label" className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded bg-dark-surface-container-low border border-dark-outline-variant">
               {typeButton('LIMIT')}
               {typeButton('MARKET')}
             </div>
@@ -136,7 +136,7 @@ export default function OrderTicket(props: OrderTicketProps) {
               value={effectiveTif}
               onChange={(e) => setTif(e.target.value as TimeInForce)}
               title="GTC rests in the book · IOC fills what it can now · FOK fills all at once or nothing"
-              className="w-full rounded border border-dark-outline-variant bg-dark-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+              className="w-full rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
             >
               <option value="GTC" disabled={isMarket}>GTC</option>
               <option value="IOC">IOC</option>
@@ -160,7 +160,7 @@ export default function OrderTicket(props: OrderTicketProps) {
             placeholder={isMarket ? 'Market' : '0.00'}
             disabled={isMarket}
             onChange={(e) => onPriceChange(e.target.value)}
-            className="w-full rounded border border-dark-outline-variant bg-dark-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface tabular-nums placeholder:text-dark-on-surface-variant disabled:opacity-60 focus:border-dark-primary focus:ring-1 focus:ring-dark-primary transition-colors duration-state-change ease-state-change"
+            className="w-full rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface tabular-nums placeholder:text-dark-on-surface-variant disabled:opacity-60 focus:border-dark-primary focus:ring-1 focus:ring-dark-primary transition-colors duration-state-change ease-state-change"
           />
         </div>
 
@@ -174,7 +174,7 @@ export default function OrderTicket(props: OrderTicketProps) {
             inputMode="numeric"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="w-full rounded border border-dark-outline-variant bg-dark-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface tabular-nums focus:border-dark-primary focus:ring-1 focus:ring-dark-primary transition-colors duration-state-change ease-state-change"
+            className="w-full rounded border border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface tabular-nums focus:border-dark-primary focus:ring-1 focus:ring-dark-primary transition-colors duration-state-change ease-state-change"
           />
           <div className="grid grid-cols-4 gap-gutter-xs pt-gutter-xs">
             {QTY_PRESETS.map((q) => (
@@ -185,8 +185,8 @@ export default function OrderTicket(props: OrderTicketProps) {
                 onClick={() => setQuantity(String(q))}
                 className={`py-gutter-xs rounded border font-mono text-mono-sm transition-colors duration-state-change ease-state-change ${
                   quantity === String(q)
-                    ? 'border-dark-outline bg-dark-surface-container-low text-dark-on-surface'
-                    : 'border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low text-dark-on-surface-variant'
+                    ? 'border-dark-outline bg-dark-surface-container-high text-dark-on-surface'
+                    : 'border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high text-dark-on-surface-variant'
                 }`}
               >
                 {q}
@@ -195,7 +195,7 @@ export default function OrderTicket(props: OrderTicketProps) {
           </div>
         </div>
 
-        <div className="p-gutter-md rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-between">
+        <div className="p-gutter-md rounded bg-dark-surface-container-low border border-dark-outline-variant flex items-center justify-between">
           <span className="font-label text-label-md text-dark-on-surface-variant">Estimated notional</span>
           <span className="font-mono text-mono-md text-dark-on-surface tabular-nums">{notional}</span>
         </div>

@@ -27,7 +27,7 @@ export default function OrderBook({ symbol, book, depth = 8, onPickPrice }: Orde
           <h2 className="font-title text-title-lg text-dark-on-surface">Order book — {symbol}</h2>
           <span className="font-body text-body-sm text-dark-on-surface-variant">L2 price-level depth</span>
         </div>
-        <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-sm bg-dark-surface border border-dark-outline-variant">
+        <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-sm bg-dark-surface-container-low border border-dark-outline-variant">
           <span className="font-label text-label-sm text-dark-on-surface-variant">Spread</span>
           <span className="font-mono text-mono-sm text-dark-on-surface tabular-nums">
             {spread !== null ? `${usd(spread)} (${spreadPct}%)` : '—'}

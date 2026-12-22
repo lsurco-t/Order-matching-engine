@@ -56,7 +56,7 @@ export default function Header(props: HeaderProps) {
             </span>
             <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-dark-on-surface-variant" role="status">
               <span
-                className={`w-2 h-2 rounded-full ${online === null ? 'bg-dark-outline' : online ? 'bg-dark-bid' : 'bg-dark-ask'}`}
+                className={`w-2 h-2 rounded-full ${online === null ? 'bg-dark-outline' : online ? 'bg-dark-primary' : 'bg-dark-error'}`}
                 aria-hidden="true"
               />
               {online === null ? 'Connecting…' : online ? 'Engine online' : 'Engine offline'}

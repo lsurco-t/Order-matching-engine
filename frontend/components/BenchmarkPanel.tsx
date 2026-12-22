@@ -40,7 +40,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
   // Log scale: the fast buckets hold thousands of operations, the tail only dozens.
   const maxLog = Math.log10(1 + Math.max(1, ...(result?.histogram.map((b) => b.count) ?? [1])))
   const barTone = (i: number) =>
-    i <= 1 ? 'bg-dark-primary' : i === 2 ? 'bg-dark-primary-container' : i <= 4 ? 'bg-dark-secondary' : 'bg-dark-ask'
+    i <= 1 ? 'bg-dark-primary' : i === 2 ? 'bg-dark-primary-container' : i === 3 ? 'bg-dark-secondary-container' : 'bg-dark-secondary'
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -62,7 +62,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
                 aria-pressed={active}
                 onClick={() => setSelected(p.operations)}
                 className={`text-left p-gutter-md rounded border flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change ${
-                  active ? 'border-dark-primary bg-dark-surface-container-low' : 'border-dark-outline-variant bg-dark-surface hover:bg-dark-surface-container-low'
+                  active ? 'border-dark-primary bg-dark-surface-container-high' : 'border-dark-outline-variant bg-dark-surface-container-low hover:bg-dark-surface-container-high'
                 }`}
               >
                 <div>
@@ -103,7 +103,7 @@ export default function BenchmarkPanel({ onResult }: BenchmarkPanelProps) {
           <Tile label="Throughput" value={result ? `${int(result.throughputPerSec)} ops/s` : '—'} tone="text-dark-primary" />
           <Tile label="Mean latency" value={result ? duration(result.meanNs) : '—'} />
           <Tile label="P99 latency" value={result ? duration(result.p99Ns) : '—'} tone="text-dark-secondary" />
-          <Tile label="Fill ratio" value={result ? `${(result.fillRatio * 100).toFixed(1)}%` : '—'} tone="text-dark-bid" />
+          <Tile label="Fill ratio" value={result ? `${(result.fillRatio * 100).toFixed(1)}%` : '—'} />
         </div>
 
         <article className="rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
