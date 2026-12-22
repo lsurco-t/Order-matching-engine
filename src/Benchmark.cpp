@@ -124,8 +124,8 @@ BenchmarkResult runBenchmark(size_t operations, uint64_t seed){
 	result.maxNs = sorted.empty() ? 0 : sorted.back();
 
 	result.histogram = {
-		{"<250 ns", 250, 0},
-		{"250–500 ns", 500, 0},
+		{"<0.25 µs", 250, 0},
+		{"0.25–0.5 µs", 500, 0},
 		{"0.5–1 µs", 1000, 0},
 		{"1–2 µs", 2000, 0},
 		{"2–5 µs", 5000, 0},

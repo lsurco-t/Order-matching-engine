@@ -8,7 +8,7 @@
  * @brief One bar of the latency histogram
  */
 struct LatencyBucket {
-	std::string label;   ///< e.g. "250–500 ns"
+	std::string label;   ///< e.g. "0.25–0.5 µs"
 	uint64_t upperNs;    ///< exclusive upper edge in nanoseconds (0 = no upper edge)
 	uint64_t count;      ///< operations that fell in this bucket
 };
